@@ -47,6 +47,8 @@ export function AccountDialog({
 
   useEffect(() => {
     if (!open) return
+    // Reset form fields for the selected account when the dialog opens.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNickname(account?.nickname ?? '')
     setEmailLabel(account?.emailLabel ?? '')
     setPlan(account?.plan ?? 'free')

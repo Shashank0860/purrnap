@@ -39,3 +39,12 @@
 - 2026-11-28 — Retired model groups are hidden instead of deleted so historical cooldown references remain valid; users can still add groups and edit their model labels.
 - 2026-11-28 — Kept Fredoka and Nunito bundled from their Latin subsets at the used weights to avoid unused scripts and any runtime font network dependency.
 - 2026-11-28 — Preserved the existing Dexie database name and schema version because Phase 4 settings fit the current record shape; this prevents breaking existing local data.
+- 2026-11-28 — Added `vite-plugin-pwa` 2.0.0 with Workbox `generateSW`; the maintained plugin generates the manifest, app-shell service worker, precache manifest and registration/update lifecycle for the existing Vite build.
+- 2026-11-28 — Used a bounded static precache with `index.html` navigation fallback, cache cleanup and no runtime routes; this keeps offline operation independent of external requests and leaves account data exclusively in Dexie.
+- 2026-11-28 — Chose prompt-based service-worker updates instead of automatic reloads; the current screen remains in place until the user selects Update and reload.
+- 2026-11-28 — Set Vite's build base and manifest start/scope to relative URLs so a future root or GitHub Pages subpath deployment can resolve assets without a deployment-specific build.
+- 2026-11-28 — Drew the install icon as a local CatNap SVG and rendered matching 192px, 512px and safe-padded maskable PNG files with the installed Edge renderer; no image-generation or rasterization package was added.
+- 2026-11-28 — Displayed network state from `navigator.onLine` and browser online/offline events; the indicator is only a connectivity hint and never changes local persistence behavior.
+- 2026-11-28 — Added a Vitest alias stub for the virtual PWA registration hook so unit tests can exercise UI states without registering a service worker or requiring network access.
+- 2026-11-28 — Scoped Workbox build-tool overrides to patched `glob` 14 and its patched `minimatch` 11 dependency after npm audit identified moderate advisories in the plugin's transitive build chain; the full dependency audit now reports zero vulnerabilities.
+- 2026-11-28 — Kept the existing dialog reset effects with narrow ESLint explanations because they synchronize form state to the selected record; initialized the reduced-motion preference lazily and removed memoization from the small cooldown preview to satisfy the clean-install React Hooks compiler rules without changing interactions.

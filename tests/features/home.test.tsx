@@ -10,6 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/app/App'
 import { HomeScreen } from '../../src/app/HomeScreen'
+import { SettingsScreen } from '../../src/features/settings/SettingsScreen'
 import { DEFAULT_MODEL_GROUPS } from '../../src/domain/presets'
 import type { Account, Cooldown } from '../../src/domain/types'
 import { FakeClock } from '../../src/services/clock/FakeClock'
@@ -309,7 +310,7 @@ describe('Home screen', () => {
   it('persists the selected theme setting', async () => {
     await dexieStorage.initialize()
     setHomeState([])
-    render(<HomeScreen />)
+    render(<SettingsScreen />)
 
     fireEvent.change(screen.getByLabelText('Theme'), {
       target: { value: 'dark' },

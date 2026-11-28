@@ -58,6 +58,29 @@ afterEach(async () => {
 })
 
 describe('DexieStorage', () => {
+  it('replaces all user data atomically and restores defaults on reset', async () => {
+    const storage = createStorage()
+    await storage.initialize()
+    await storage.createAccount(account)
+    await storage.createCooldowns([cooldown])
+    const changed = { ...account, nickname: 'Mochi', archived: true }
+    await storage.replaceAllData({
+      accounts: [changed],
+      cooldowns: [{ ...cooldown, note: 'Imported' }],
+      groups: DEFAULT_MODEL_GROUPS,
+      presets: DEFAULT_PLAN_PRESETS,
+      settings: { ...DEFAULT_SETTINGS, theme: 'dark' },
+    })
+    expect(await storage.getAllAccounts()).toEqual([changed])
+    expect((await storage.getAllCooldowns())[0].note).toBe('Imported')
+    expect((await storage.getSettings()).theme).toBe('dark')
+    await storage.resetData()
+    expect(await storage.getAllAccounts()).toEqual([])
+    expect(await storage.getAllCooldowns()).toEqual([])
+    expect(await storage.getModelGroups()).toEqual(DEFAULT_MODEL_GROUPS)
+    expect((await storage.getSettings()).theme).toBe('system')
+  })
+
   it('opens schema version 2 and seeds groups, presets and default settings once', async () => {
     const storage = createStorage()
     await Promise.all([storage.initialize(), storage.initialize()])

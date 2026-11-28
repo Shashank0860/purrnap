@@ -36,6 +36,16 @@ export interface AppState {
   clearCooldown(id: string): Promise<void>
   deleteCooldown(id: string): Promise<void>
   updateSettings(settings: Settings): Promise<void>
+  updateModelGroups(groups: ModelGroup[]): Promise<void>
+  updatePlanPresets(presets: PlanPreset[]): Promise<void>
+  replaceAllData(data: {
+    accounts: Account[]
+    cooldowns: Cooldown[]
+    groups: ModelGroup[]
+    presets: PlanPreset[]
+    settings: Settings
+  }): Promise<void>
+  resetData(): Promise<void>
   clearError(): void
 }
 
@@ -228,6 +238,79 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
       try {
         await storage.updateSettings(settings)
         set({ settings, error: null })
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    updateModelGroups: async (modelGroups) => {
+      try {
+        if (!storage.saveModelGroups)
+          throw new Error(
+            'Model group editing is unavailable in this storage adapter.',
+          )
+        await storage.saveModelGroups(modelGroups)
+        set({ modelGroups, error: null })
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    updatePlanPresets: async (planPresets) => {
+      try {
+        if (!storage.savePlanPresets)
+          throw new Error(
+            'Preset editing is unavailable in this storage adapter.',
+          )
+        await storage.savePlanPresets(planPresets)
+        set({ planPresets, error: null })
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    replaceAllData: async (data) => {
+      try {
+        if (!storage.replaceAllData)
+          throw new Error(
+            'Backup import is unavailable in this storage adapter.',
+          )
+        await storage.replaceAllData(data)
+        set({
+          accounts: data.accounts,
+          cooldowns: data.cooldowns,
+          modelGroups: data.groups,
+          planPresets: data.presets,
+          settings: data.settings,
+          error: null,
+        })
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    resetData: async () => {
+      try {
+        if (!storage.resetData)
+          throw new Error('Data reset is unavailable in this storage adapter.')
+        await storage.resetData()
+        const [modelGroups, planPresets, settings] = await Promise.all([
+          storage.getModelGroups(),
+          storage.getPlanPresets(),
+          storage.getSettings(),
+        ])
+        set({
+          accounts: [],
+          cooldowns: [],
+          modelGroups,
+          planPresets,
+          settings,
+          error: null,
+        })
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error

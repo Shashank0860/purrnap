@@ -3,6 +3,7 @@ import type { Account, Cooldown, ModelGroup } from '../domain/types'
 import { Cat } from './Cat'
 import { ModelChip } from './ModelChip'
 import { Countdown } from './Countdown'
+import { CalendarActions } from './CalendarActions'
 
 export interface AccountCardProps {
   account: Account
@@ -19,6 +20,7 @@ export interface AccountCardProps {
   onEditCooldown?: (cooldown: Cooldown) => void
   onClearCooldown?: (cooldown: Cooldown) => void
   onDeleteCooldown?: (cooldown: Cooldown) => void
+  onOpenAccount?: (account: Account) => void
 }
 
 const statusCopy: Record<AccountStatus['mood'], string> = {
@@ -42,6 +44,7 @@ export function AccountCard({
   onEditCooldown,
   onClearCooldown,
   onDeleteCooldown,
+  onOpenAccount,
 }: AccountCardProps) {
   const planLabel = account.plan[0].toUpperCase() + account.plan.slice(1)
 
@@ -58,6 +61,15 @@ export function AccountCard({
             {account.nickname}
           </h3>
           <p className="mt-1 text-sm font-bold">{statusCopy[status.mood]}</p>
+          {onOpenAccount && (
+            <button
+              className="mt-2 rounded-lg border border-ink px-3 py-1 text-sm font-bold hover:bg-tabby focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tabby"
+              onClick={() => onOpenAccount(account)}
+              type="button"
+            >
+              Account details
+            </button>
+          )}
           {account.emailLabel && (
             <p className="mt-1 break-all text-sm text-ink/70">
               {account.emailLabel}
@@ -164,7 +176,14 @@ export function AccountCard({
                         </span>
                       )}
                     </span>
-                    <span className="flex gap-2">
+                    <span className="flex flex-wrap justify-end gap-2">
+                      {active && (
+                        <CalendarActions
+                          accountName={account.nickname}
+                          cooldown={cooldown}
+                          groupName={groupName}
+                        />
+                      )}
                       {onEditCooldown && (
                         <button
                           className="rounded-lg border border-ink px-2 py-1 font-bold"

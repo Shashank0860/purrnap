@@ -6,8 +6,8 @@
 | 1     | The brain       | Done        |
 | 2     | Cats            | Done        |
 | 3     | Napping         | Done        |
-| 4     | Meow (web)      | Next        |
-| 5     | Home sweet home | Not started |
+| 4     | Meow (web)      | Done        |
+| 5     | Home sweet home | Next        |
 | 6     | Real meow       | Not started |
 | 7     | Polish          | Not started |
 
@@ -30,12 +30,17 @@
 - Added live model countdowns, reset-time labels, early clear, edit/delete history, the “I need” filter and ready-account suggestion.
 - Added reset-boundary status refresh and the three-second just-woke visual state while keeping second-by-second updates local to countdown components.
 - Added storage migration, cooldown CRUD, store synchronization, mode validation, countdown ticking, need-filter ordering and wake-transition tests; 105 tests pass across 16 files, with typecheck, lint and production build passing.
+- Added the shared responsive CatNap navigation shell, account detail view, model-group and plan-estimate editing, notification preferences, validated JSON backup import/export, and confirmed local reset.
+- Added browser notification permission/test flows and an in-tab scheduler that reconciles active cooldowns on startup, focus and visibility changes; added quiet-hour and lead-time handling.
+- Added downloadable `.ics` reminders and Google Calendar event links for active cooldowns, plus the in-app wake banner.
+- Updated local font imports to Fredoka and Nunito Latin subsets only; added Phase 4 service and storage coverage. All 108 tests pass across 17 files; typecheck, lint and production build pass.
 
 ## Next
 
-- Phase 4: Meow (web) — add the notification scheduler, browser notifications, calendar export and settings.
+- Phase 5: Home sweet home — add the installable PWA manifest, offline support and deployment setup.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
 - A browser-based Phase 3 visual audit, including the 390px viewport, was not completed; responsive styling and behavior are covered in source/tests but not visually certified here.
+- Web notifications depend on browser permission and an open CatNap tab; use the calendar export for reminders while the app is closed. No 390px browser visual audit was performed for Phase 4.

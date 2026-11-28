@@ -199,6 +199,82 @@ export class DexieStorage implements StorageService {
     })
   }
 
+  saveModelGroups(groups: ModelGroup[]): Promise<void> {
+    return this.withError('save model groups', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.modelGroups,
+        async () => {
+          await this.database.modelGroups.clear()
+          await this.database.modelGroups.bulkAdd(groups)
+        },
+      )
+    })
+  }
+
+  savePlanPresets(presets: PlanPreset[]): Promise<void> {
+    return this.withError('save plan presets', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.planPresets,
+        async () => {
+          await this.database.planPresets.clear()
+          if (presets.length) await this.database.planPresets.bulkAdd(presets)
+        },
+      )
+    })
+  }
+
+  replaceAllData(data: {
+    accounts: Account[]
+    cooldowns: Cooldown[]
+    groups: ModelGroup[]
+    presets: PlanPreset[]
+    settings: Settings
+  }): Promise<void> {
+    return this.withError('import backup', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.accounts,
+        this.database.cooldowns,
+        this.database.modelGroups,
+        this.database.planPresets,
+        this.database.settings,
+        async () => {
+          await Promise.all([
+            this.database.accounts.clear(),
+            this.database.cooldowns.clear(),
+            this.database.modelGroups.clear(),
+            this.database.planPresets.clear(),
+            this.database.settings.clear(),
+          ])
+          if (data.accounts.length)
+            await this.database.accounts.bulkAdd(data.accounts)
+          if (data.cooldowns.length)
+            await this.database.cooldowns.bulkAdd(data.cooldowns)
+          if (data.groups.length)
+            await this.database.modelGroups.bulkAdd(data.groups)
+          if (data.presets.length)
+            await this.database.planPresets.bulkAdd(data.presets)
+          await this.database.settings.add({
+            id: SETTINGS_RECORD_ID,
+            ...data.settings,
+          })
+        },
+      )
+    })
+  }
+
+  resetData(): Promise<void> {
+    return this.replaceAllData({
+      accounts: [],
+      cooldowns: [],
+      groups: DEFAULT_MODEL_GROUPS,
+      presets: DEFAULT_PLAN_PRESETS,
+      settings: DEFAULT_SETTINGS,
+    })
+  }
+
   close(): void {
     this.database.close()
     this.initialization = undefined

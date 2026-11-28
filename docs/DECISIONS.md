@@ -31,3 +31,11 @@
 - 2026-11-28 — Kept the “I need” result list in domain sort order and show the first ready account as the suggestion; model-specific availability stays based on the Phase 1 domain result.
 - 2026-11-28 — Permanently deleting an account cascades to its cooldown records in one transaction, while archiving leaves cooldown history recoverable.
 - 2026-11-28 — Did not add dependencies for countdowns or time formatting; native timers and Intl/local Date formatting are sufficient for this phase.
+- 2026-11-28 — Kept navigation as small internal React state instead of adding a router; the café, account detail and settings screens are a short local flow with no URL-driven requirements.
+- 2026-11-28 — Implemented browser notifications with window timers and reconciliation on startup, focus and resume; this honors Phase 4's while-the-tab-is-open limit and avoids service workers or push.
+- 2026-11-28 — Quiet hours move a reminder to the next quiet-period end, and lead time is applied before that check; this avoids notifying in the configured quiet window.
+- 2026-11-28 — Calendar reminders use UTC timestamps in `.ics` files and a Google Calendar event URL, while display labels stay in the device time zone.
+- 2026-11-28 — Backup import validates version, records and references before an atomic Dexie replacement; reset clears personal records and restores seeded groups, presets and settings.
+- 2026-11-28 — Retired model groups are hidden instead of deleted so historical cooldown references remain valid; users can still add groups and edit their model labels.
+- 2026-11-28 — Kept Fredoka and Nunito bundled from their Latin subsets at the used weights to avoid unused scripts and any runtime font network dependency.
+- 2026-11-28 — Preserved the existing Dexie database name and schema version because Phase 4 settings fit the current record shape; this prevents breaking existing local data.

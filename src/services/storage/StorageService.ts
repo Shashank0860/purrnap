@@ -21,6 +21,16 @@ export interface StorageService {
   getPlanPresets(): Promise<PlanPreset[]>
   getSettings(): Promise<Settings>
   updateSettings(settings: Settings): Promise<void>
+  saveModelGroups?(groups: ModelGroup[]): Promise<void>
+  savePlanPresets?(presets: PlanPreset[]): Promise<void>
+  replaceAllData?(data: {
+    accounts: Account[]
+    cooldowns: Cooldown[]
+    groups: ModelGroup[]
+    presets: PlanPreset[]
+    settings: Settings
+  }): Promise<void>
+  resetData?(): Promise<void>
 }
 
 export class StorageError extends Error {

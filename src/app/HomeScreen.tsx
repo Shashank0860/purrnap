@@ -21,21 +21,23 @@ const wakeDisplayMs = 3000
 
 export interface HomeScreenProps {
   clock?: Clock
+  onOpenAccount?: (account: Account) => void
 }
 
-export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
+export function HomeScreen({
+  clock = applicationClock,
+  onOpenAccount,
+}: HomeScreenProps) {
   const accounts = useAppStore((state) => state.accounts)
   const cooldowns = useAppStore((state) => state.cooldowns)
   const groups = useAppStore((state) => state.modelGroups)
   const presets = useAppStore((state) => state.planPresets)
-  const settings = useAppStore((state) => state.settings)
   const error = useAppStore((state) => state.error)
   const addAccount = useAppStore((state) => state.addAccount)
   const updateAccount = useAppStore((state) => state.updateAccount)
   const archiveAccount = useAppStore((state) => state.archiveAccount)
   const unarchiveAccount = useAppStore((state) => state.unarchiveAccount)
   const deleteAccount = useAppStore((state) => state.deleteAccount)
-  const updateSettings = useAppStore((state) => state.updateSettings)
   const clearError = useAppStore((state) => state.clearError)
   const addCooldowns = useAppStore((state) => state.addCooldowns)
   const updateCooldown = useAppStore((state) => state.updateCooldown)
@@ -101,6 +103,23 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
           ),
         ]
         if (wakingIds.length > 0) {
+          const wake = cooldowns.find(
+            (item) =>
+              wakingIds.includes(item.accountId) &&
+              item.state === 'active' &&
+              item.resetAt > now &&
+              item.resetAt <= freshNow,
+          )
+          const wakingAccount = accounts.find(
+            (item) => item.id === wake?.accountId,
+          )
+          const wakingGroup = groups.find(
+            (item) => item.id === wake?.modelGroupId,
+          )
+          if (wakingAccount && wakingGroup)
+            setConfirmation(
+              `${wakingAccount.nickname} woke up! ${wakingGroup.name} is ready on this account.`,
+            )
           setJustWokeIds((previous) => [
             ...new Set([...previous, ...wakingIds]),
           ])
@@ -117,7 +136,7 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
       Math.min(2_147_000_000, Math.max(0, nextResetAt - clock.now())),
     )
     return () => window.clearTimeout(timeout)
-  }, [cooldowns, clock, now])
+  }, [accounts, cooldowns, groups, clock, now])
 
   useEffect(() => {
     if (!confirmation) return
@@ -186,11 +205,6 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
     }
   }
 
-  async function changeTheme(theme: 'system' | 'light' | 'dark') {
-    if (!settings) return
-    await updateSettings({ ...settings, theme })
-  }
-
   function renderRow(row: (typeof rows)[number]) {
     return (
       <AccountCard
@@ -209,6 +223,7 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
         onEditCooldown={openEditCooldown}
         onEdit={openEditDialog}
         onNap={(account) => openNapDialog(account.id)}
+        onOpenAccount={onOpenAccount}
         status={row.status}
       />
     )
@@ -233,23 +248,6 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
             {activeAccounts.length === 1 ? 'account' : 'accounts'} at the café
           </p>
         </div>
-        <label className="flex min-h-11 items-center gap-2 rounded-full border-2 border-ink bg-cream px-4 py-2 font-bold shadow-[2px_2px_0_var(--ink)]">
-          <span>Theme</span>
-          <select
-            aria-label="Theme"
-            className="max-w-24 cursor-pointer bg-transparent outline-none"
-            onChange={(event) =>
-              runAction(() =>
-                changeTheme(event.target.value as 'system' | 'light' | 'dark'),
-              )
-            }
-            value={settings?.theme ?? 'system'}
-          >
-            <option value="system">System</option>
-            <option value="light">Light</option>
-            <option value="dark">Dark</option>
-          </select>
-        </label>
       </header>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -458,6 +456,7 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
                 onDeleteCooldown={handleDeleteCooldown}
                 onEditCooldown={openEditCooldown}
                 onEdit={openEditDialog}
+                onOpenAccount={onOpenAccount}
                 status={getAccountStatus(account, groups, cooldowns, now)}
               />
             ))}
@@ -466,7 +465,7 @@ export function HomeScreen({ clock = applicationClock }: HomeScreenProps) {
       )}
 
       <footer className="pb-20 text-center text-sm font-semibold text-ink/55">
-        Purrcat · the café is open
+        CatNap · the café is open
       </footer>
 
       {confirmation && (

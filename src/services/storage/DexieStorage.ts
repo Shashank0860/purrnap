@@ -1,0 +1,168 @@
+import type {
+  Account,
+  ModelGroup,
+  PlanPreset,
+  Settings,
+} from '../../domain/types'
+import {
+  DEFAULT_MODEL_GROUPS,
+  DEFAULT_PLAN_PRESETS,
+} from '../../domain/presets'
+import {
+  AccountNotFoundError,
+  DuplicateAccountIdError,
+  StorageError,
+  type StorageService,
+} from './StorageService'
+import {
+  DEFAULT_SETTINGS,
+  PurrcatDatabase,
+  SETTINGS_RECORD_ID,
+  type SettingsRecord,
+} from './PurrcatDatabase'
+
+export class DexieStorage implements StorageService {
+  readonly database: PurrcatDatabase
+  private initialization?: Promise<void>
+
+  constructor(databaseName?: string) {
+    this.database = new PurrcatDatabase(databaseName)
+  }
+
+  initialize(): Promise<void> {
+    if (!this.initialization) {
+      this.initialization = this.withError('initialize', async () => {
+        await this.database.open()
+        await this.database.transaction(
+          'rw',
+          this.database.modelGroups,
+          this.database.planPresets,
+          this.database.settings,
+          async () => {
+            if ((await this.database.modelGroups.count()) === 0) {
+              await this.database.modelGroups.bulkAdd(DEFAULT_MODEL_GROUPS)
+            }
+            if ((await this.database.planPresets.count()) === 0) {
+              await this.database.planPresets.bulkAdd(DEFAULT_PLAN_PRESETS)
+            }
+            if ((await this.database.settings.count()) === 0) {
+              const settings: SettingsRecord = {
+                id: SETTINGS_RECORD_ID,
+                ...DEFAULT_SETTINGS,
+              }
+              await this.database.settings.add(settings)
+            }
+          },
+        )
+      }).catch((error: unknown) => {
+        this.initialization = undefined
+        throw error
+      })
+    }
+    return this.initialization
+  }
+
+  getAllAccounts(): Promise<Account[]> {
+    return this.withError('get all accounts', () =>
+      this.database.accounts.toArray(),
+    )
+  }
+
+  getAccountById(id: string): Promise<Account | undefined> {
+    return this.withError('get account', () => this.database.accounts.get(id))
+  }
+
+  createAccount(account: Account): Promise<void> {
+    return this.withError('create account', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.accounts,
+        async () => {
+          if (await this.database.accounts.get(account.id)) {
+            throw new DuplicateAccountIdError(account.id)
+          }
+          await this.database.accounts.add(account)
+        },
+      )
+    })
+  }
+
+  updateAccount(account: Account): Promise<void> {
+    return this.withError('update account', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.accounts,
+        async () => {
+          if (!(await this.database.accounts.get(account.id))) {
+            throw new AccountNotFoundError(account.id)
+          }
+          await this.database.accounts.put(account)
+        },
+      )
+    })
+  }
+
+  deleteAccount(id: string): Promise<void> {
+    return this.withError('delete account', () =>
+      this.database.accounts.delete(id),
+    )
+  }
+
+  getModelGroups(): Promise<ModelGroup[]> {
+    return this.withError('get model groups', async () =>
+      (await this.database.modelGroups.toArray()).sort(
+        (left, right) => left.sortOrder - right.sortOrder,
+      ),
+    )
+  }
+
+  getPlanPresets(): Promise<PlanPreset[]> {
+    return this.withError('get plan presets', () =>
+      this.database.planPresets.toArray(),
+    )
+  }
+
+  getSettings(): Promise<Settings> {
+    return this.withError('get settings', async () => {
+      const row = await this.database.settings.get(SETTINGS_RECORD_ID)
+      if (!row) throw new Error('Settings have not been initialized.')
+      return {
+        notifyLeadMs: row.notifyLeadMs,
+        quietHours: row.quietHours,
+        theme: row.theme,
+        sound: row.sound,
+      }
+    })
+  }
+
+  updateSettings(settings: Settings): Promise<void> {
+    return this.withError('update settings', async () => {
+      await this.database.settings.put({ id: SETTINGS_RECORD_ID, ...settings })
+    })
+  }
+
+  close(): void {
+    this.database.close()
+    this.initialization = undefined
+  }
+
+  private async withError<T>(
+    operation: string,
+    action: () => Promise<T>,
+  ): Promise<T> {
+    try {
+      return await action()
+    } catch (error) {
+      if (
+        error instanceof StorageError ||
+        error instanceof DuplicateAccountIdError ||
+        error instanceof AccountNotFoundError
+      ) {
+        throw error
+      }
+      throw new StorageError(operation, error)
+    }
+  }
+}
+
+export const dexieStorage = new DexieStorage()

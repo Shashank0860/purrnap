@@ -4,8 +4,8 @@
 | ----- | --------------- | ----------- |
 | 0     | Foundations     | Done        |
 | 1     | The brain       | Done        |
-| 2     | Cats            | Next        |
-| 3     | Napping         | Not started |
+| 2     | Cats            | Done        |
+| 3     | Napping         | Next        |
 | 4     | Meow (web)      | Not started |
 | 5     | Home sweet home | Not started |
 | 6     | Real meow       | Not started |
@@ -21,11 +21,16 @@
 - Implemented pure domain types, duration/exact-time parsing, cooldown calculations, preset defaults, status, and account sorting.
 - Added `Clock`, `SystemClock`, and `FakeClock`; enforced domain import/global/time restrictions through ESLint.
 - Added domain and clock tests; all 48 tests pass with fixed test times.
+- Added versioned Dexie storage for accounts, model groups, plan presets and settings, with idempotent default seeding.
+- Added a Zustand store connected to the storage interface, persistence-backed account create/edit/archive/recover/delete flows, and persisted theme selection.
+- Added the reusable four-state, five-coat Cat SVG and plan accessories, responsive Cat Café home screen, account cards and account dialog.
+- Added storage, store, component and account-flow coverage; all 90 tests pass across 14 files, with typecheck, lint and production build passing.
 
 ## Next
 
-- Phase 2: Cats — add storage, account CRUD, the Cat component, and the Home screen.
+- Phase 3: Napping — add cooldown logging, live countdowns, the Nap time sheet and the “I need” filter.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
+- Phase 2's responsive layout is implemented, but a dedicated 390px browser viewport check was not completed in the interrupted browser session.

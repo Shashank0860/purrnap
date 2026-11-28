@@ -14,3 +14,12 @@
 - 2026-11-28 — Sorted nicknames with locale comparison at base sensitivity so case does not affect tie ordering.
 - 2026-11-28 — The cooldown builder maps a non-future countdown to `in_past`; its result union has no separate invalid-duration error, while `parseDuration` reports malformed or zero durations precisely.
 - 2026-11-28 — Kept tests under `tests/` and added that folder to Vitest discovery and strict TypeScript checking; this matches the planned test structure.
+- 2026-11-28 — Used Dexie version 1 with separate accounts, model groups, plan presets and settings tables; this gives the local-first data a single schema-controlled IndexedDB database.
+- 2026-11-28 — Seeded each default-data table only when that table is empty, so startup fills missing defaults without replacing customized rows.
+- 2026-11-28 — Added `fake-indexeddb` only as a development dependency because jsdom does not provide IndexedDB; storage tests now exercise the same Dexie API without browser or network access.
+- 2026-11-28 — Used a Zustand vanilla store with a StorageService dependency; tests can supply storage doubles while the app uses Dexie, and state changes follow successful persistence.
+- 2026-11-28 — Kept email as an optional text label and never request credentials; Phase 2 only identifies the user's account locally.
+- 2026-11-28 — Modeled the cat as inline SVG with CSS motion; this needs no image dependency and honors reduced-motion preferences.
+- 2026-11-28 — Kept archived accounts in local storage and exposed Unarchive; deletion is separately confirmed before permanently removing only the selected account.
+- 2026-11-28 — Persisted System/Light/Dark selection in the settings record; System removes the explicit theme attribute and follows the operating system preference.
+- 2026-11-28 — Derived archived-card mood with `getAccountStatus` directly because the domain sorter correctly excludes archived rows.

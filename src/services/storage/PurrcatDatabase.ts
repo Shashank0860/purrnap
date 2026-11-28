@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import type {
   Account,
+  Cooldown,
   ModelGroup,
   PlanPreset,
   Settings,
@@ -24,6 +25,7 @@ export class PurrcatDatabase extends Dexie {
   modelGroups!: Table<ModelGroup, string>
   planPresets!: Table<PlanPreset, [string, string]>
   settings!: Table<SettingsRecord, string>
+  cooldowns!: Table<Cooldown, string>
 
   constructor(name = PURRCAT_DATABASE_NAME) {
     super(name)
@@ -32,6 +34,13 @@ export class PurrcatDatabase extends Dexie {
       modelGroups: '&id, sortOrder',
       planPresets: '[plan+modelGroupId], plan, modelGroupId',
       settings: '&id',
+    })
+    this.version(2).stores({
+      accounts: '&id, archived, nickname',
+      modelGroups: '&id, sortOrder',
+      planPresets: '[plan+modelGroupId], plan, modelGroupId',
+      settings: '&id',
+      cooldowns: '&id, accountId, modelGroupId, state, resetAt, hitAt',
     })
   }
 }

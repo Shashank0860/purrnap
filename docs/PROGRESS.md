@@ -5,8 +5,8 @@
 | 0     | Foundations     | Done        |
 | 1     | The brain       | Done        |
 | 2     | Cats            | Done        |
-| 3     | Napping         | Next        |
-| 4     | Meow (web)      | Not started |
+| 3     | Napping         | Done        |
+| 4     | Meow (web)      | Next        |
 | 5     | Home sweet home | Not started |
 | 6     | Real meow       | Not started |
 | 7     | Polish          | Not started |
@@ -25,12 +25,17 @@
 - Added a Zustand store connected to the storage interface, persistence-backed account create/edit/archive/recover/delete flows, and persisted theme selection.
 - Added the reusable four-state, five-coat Cat SVG and plan accessories, responsive Cat Café home screen, account cards and account dialog.
 - Added storage, store, component and account-flow coverage; all 90 tests pass across 14 files, with typecheck, lint and production build passing.
+- Added Dexie schema version 2 for cooldowns with a tested version 1 upgrade that preserves existing accounts and customized settings.
+- Added persistence-backed cooldown logging in Countdown, Exact time and Estimate modes, including optional notes, “All models,” validation, preview and save confirmation.
+- Added live model countdowns, reset-time labels, early clear, edit/delete history, the “I need” filter and ready-account suggestion.
+- Added reset-boundary status refresh and the three-second just-woke visual state while keeping second-by-second updates local to countdown components.
+- Added storage migration, cooldown CRUD, store synchronization, mode validation, countdown ticking, need-filter ordering and wake-transition tests; 105 tests pass across 16 files, with typecheck, lint and production build passing.
 
 ## Next
 
-- Phase 3: Napping — add cooldown logging, live countdowns, the Nap time sheet and the “I need” filter.
+- Phase 4: Meow (web) — add the notification scheduler, browser notifications, calendar export and settings.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
-- Phase 2's responsive layout is implemented, but a dedicated 390px browser viewport check was not completed in the interrupted browser session.
+- A browser-based Phase 3 visual audit, including the 390px viewport, was not completed; responsive styling and behavior are covered in source/tests but not visually certified here.

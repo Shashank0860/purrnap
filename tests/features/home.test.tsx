@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -10,7 +11,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../../src/app/App'
 import { HomeScreen } from '../../src/app/HomeScreen'
 import { DEFAULT_MODEL_GROUPS } from '../../src/domain/presets'
-import type { Account } from '../../src/domain/types'
+import type { Account, Cooldown } from '../../src/domain/types'
+import { FakeClock } from '../../src/services/clock/FakeClock'
 import { appStore } from '../../src/store/appStore'
 import { dexieStorage } from '../../src/services/storage/DexieStorage'
 import {
@@ -30,9 +32,10 @@ function account(id: string, nickname: string, archived = false): Account {
   }
 }
 
-function setHomeState(accounts: Account[]) {
+function setHomeState(accounts: Account[], cooldowns: Cooldown[] = []) {
   appStore.setState({
     accounts,
+    cooldowns,
     modelGroups: DEFAULT_MODEL_GROUPS,
     planPresets: [],
     settings: DEFAULT_SETTINGS,
@@ -49,6 +52,7 @@ async function clearApplicationDatabase() {
   database.close()
   appStore.setState({
     accounts: [],
+    cooldowns: [],
     modelGroups: [],
     planPresets: [],
     settings: null,
@@ -66,6 +70,7 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup()
   vi.restoreAllMocks()
+  vi.useRealTimers()
   await clearApplicationDatabase()
 })
 
@@ -90,8 +95,70 @@ describe('Home screen', () => {
       .map((heading) => heading.textContent)
     expect(headings).toEqual(['Almond', 'Zelda'])
     expect(screen.getAllByText('Awake, go!')).toHaveLength(2)
-    expect(screen.getAllByText('Gemini 4 Hydrogen · Ready')).toHaveLength(2)
+    expect(screen.getAllByText('Gemini 4 Hydrogen')).toHaveLength(3)
     expect(screen.getByText('2')).toBeInTheDocument()
+  })
+
+  it('filters and sorts accounts for the selected model group', () => {
+    const first = account('first', 'Biscuit')
+    const second = account('second', 'Muffin')
+    const napping: Cooldown[] = [
+      ...DEFAULT_MODEL_GROUPS.map((group, index) => ({
+        id: `second-${index}`,
+        accountId: second.id,
+        modelGroupId: group.id,
+        hitAt: 1_800_000_000_000,
+        resetAt: 1_900_000_000_000,
+        precision: 'exact' as const,
+        state: 'active' as const,
+      })),
+      ...DEFAULT_MODEL_GROUPS.slice(1).map((group, index) => ({
+        id: `first-${index}`,
+        accountId: first.id,
+        modelGroupId: group.id,
+        hitAt: 1_800_000_000_000,
+        resetAt: 1_900_000_000_000,
+        precision: 'exact' as const,
+        state: 'active' as const,
+      })),
+    ]
+    setHomeState([second, first], napping)
+    render(<HomeScreen clock={new FakeClock(1_800_000_000_000)} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Gemini 4 Hydrogen' }))
+
+    const cardNames = screen
+      .getAllByRole('heading', { level: 3 })
+      .map((heading) => heading.textContent)
+    expect(cardNames).toEqual(['Biscuit', 'Muffin'])
+    expect(screen.getByText(/Switch to Biscuit/)).toBeInTheDocument()
+  })
+
+  it('updates account status at reset and shows the just-woke cat for three seconds', () => {
+    vi.useFakeTimers()
+    const clock = new FakeClock(10_000)
+    const saved = account('sleepy', 'Biscuit')
+    const cooldowns: Cooldown[] = DEFAULT_MODEL_GROUPS.map((group) => ({
+      id: `nap-${group.id}`,
+      accountId: saved.id,
+      modelGroupId: group.id,
+      hitAt: 9_000,
+      resetAt: 11_000,
+      precision: 'countdown',
+      state: 'active',
+    }))
+    setHomeState([saved], cooldowns)
+    render(<HomeScreen clock={clock} />)
+
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'napping')
+    act(() => {
+      clock.advance(1_000)
+      vi.advanceTimersByTime(1_000)
+    })
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'just-woke')
+    expect(screen.getByText('Awake, go!')).toBeInTheDocument()
+
+    act(() => vi.advanceTimersByTime(3_000))
+    expect(screen.getByRole('img')).toHaveAttribute('data-state', 'awake')
   })
 
   it('adopts a cat from the empty state and persists it before showing the card', async () => {

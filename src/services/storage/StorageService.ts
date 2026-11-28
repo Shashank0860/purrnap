@@ -1,5 +1,6 @@
 import type {
   Account,
+  Cooldown,
   ModelGroup,
   PlanPreset,
   Settings,
@@ -12,6 +13,10 @@ export interface StorageService {
   createAccount(account: Account): Promise<void>
   updateAccount(account: Account): Promise<void>
   deleteAccount(id: string): Promise<void>
+  getAllCooldowns(): Promise<Cooldown[]>
+  createCooldowns(cooldowns: Cooldown[]): Promise<void>
+  updateCooldown(cooldown: Cooldown): Promise<void>
+  deleteCooldown(id: string): Promise<void>
   getModelGroups(): Promise<ModelGroup[]>
   getPlanPresets(): Promise<PlanPreset[]>
   getSettings(): Promise<Settings>

@@ -1,15 +1,24 @@
 import type { AccountStatus } from '../domain/status'
-import type { Account, ModelGroup } from '../domain/types'
+import type { Account, Cooldown, ModelGroup } from '../domain/types'
 import { Cat } from './Cat'
+import { ModelChip } from './ModelChip'
+import { Countdown } from './Countdown'
 
 export interface AccountCardProps {
   account: Account
   groups: ModelGroup[]
   status: AccountStatus
+  cooldowns?: Cooldown[]
+  now?: number
+  justWoke?: boolean
   archived?: boolean
   onEdit: (account: Account) => void
   onArchive: (account: Account) => void
   onDelete: (account: Account) => void
+  onNap?: (account: Account) => void
+  onEditCooldown?: (cooldown: Cooldown) => void
+  onClearCooldown?: (cooldown: Cooldown) => void
+  onDeleteCooldown?: (cooldown: Cooldown) => void
 }
 
 const statusCopy: Record<AccountStatus['mood'], string> = {
@@ -22,17 +31,28 @@ export function AccountCard({
   account,
   groups,
   status,
+  cooldowns = [],
+  now = 0,
+  justWoke = false,
   archived = false,
   onEdit,
   onArchive,
   onDelete,
+  onNap,
+  onEditCooldown,
+  onClearCooldown,
+  onDeleteCooldown,
 }: AccountCardProps) {
   const planLabel = account.plan[0].toUpperCase() + account.plan.slice(1)
 
   return (
     <article className="relative flex min-w-0 flex-col rounded-3xl border-[2.5px] border-ink bg-cream p-4 shadow-[3px_3px_0_var(--ink)] sm:p-5">
       <div className="flex min-w-0 items-start gap-3">
-        <Cat state={status.mood} coat={account.coat} plan={account.plan} />
+        <Cat
+          state={justWoke ? 'just-woke' : status.mood}
+          coat={account.coat}
+          plan={account.plan}
+        />
         <div className="min-w-0 flex-1 pt-1">
           <h3 className="break-words font-heading text-xl font-semibold leading-tight sm:text-2xl">
             {account.nickname}
@@ -87,18 +107,98 @@ export function AccountCard({
         {groups
           .filter((group) => !group.hidden)
           .map((group) => {
-            const groupState = status.groups[group.id]
-            const ready = !groupState || groupState.state === 'ready'
+            const groupState = status.groups[group.id] ?? {
+              state: 'ready' as const,
+            }
             return (
-              <span
-                className={`rounded-full border border-ink px-3 py-1 text-xs font-bold ${ready ? 'bg-mint' : 'bg-lavender'}`}
-                key={group.id}
-              >
-                {group.name} · {ready ? 'Ready' : 'Napping'}
-              </span>
+              <ModelChip key={group.id} name={group.name} state={groupState} />
             )
           })}
       </div>
+
+      {onNap && !archived && (
+        <button
+          className="mt-3 min-h-10 self-start rounded-xl border-2 border-ink bg-tabby px-4 py-2 text-sm font-extrabold shadow-[2px_2px_0_var(--ink)]"
+          onClick={() => onNap(account)}
+          type="button"
+        >
+          Nap time
+        </button>
+      )}
+
+      {cooldowns.length > 0 && (
+        <details className="mt-4 rounded-2xl border border-ink/45 bg-cream/70 p-3">
+          <summary className="cursor-pointer font-bold">
+            Cooldown log ({cooldowns.length})
+          </summary>
+          <ul className="mt-3 space-y-2">
+            {cooldowns
+              .slice()
+              .sort((left, right) => right.hitAt - left.hitAt)
+              .map((cooldown) => {
+                const groupName =
+                  groups.find((group) => group.id === cooldown.modelGroupId)
+                    ?.name ?? 'Unknown model group'
+                const active =
+                  cooldown.state === 'active' && cooldown.resetAt > now
+                return (
+                  <li
+                    className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-ink/30 p-2 text-xs"
+                    key={cooldown.id}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <strong>{groupName}</strong> ·{' '}
+                      {cooldown.state === 'cleared' ? (
+                        'Cleared'
+                      ) : active ? (
+                        <Countdown resetAt={cooldown.resetAt} />
+                      ) : (
+                        'Ready'
+                      )}
+                      <span className="ml-1 text-ink/60">
+                        ({cooldown.precision})
+                      </span>
+                      {cooldown.note && (
+                        <span className="block break-words text-ink/70">
+                          {cooldown.note}
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex gap-2">
+                      {onEditCooldown && (
+                        <button
+                          className="rounded-lg border border-ink px-2 py-1 font-bold"
+                          onClick={() => onEditCooldown(cooldown)}
+                          type="button"
+                        >
+                          Edit
+                        </button>
+                      )}
+                      {active && onClearCooldown && (
+                        <button
+                          className="rounded-lg border border-ink px-2 py-1 font-bold"
+                          onClick={() => onClearCooldown(cooldown)}
+                          type="button"
+                        >
+                          Ready early
+                        </button>
+                      )}
+                      {onDeleteCooldown && (
+                        <button
+                          className="rounded-lg border border-ink px-2 py-1 font-bold text-hiss"
+                          onClick={() => onDeleteCooldown(cooldown)}
+                          type="button"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </span>
+                  </li>
+                )
+              })}
+          </ul>
+        </details>
+      )}
     </article>
   )
 }

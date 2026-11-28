@@ -1,6 +1,12 @@
 import { useStore } from 'zustand'
 import { createStore, type StoreApi } from 'zustand/vanilla'
-import type { Account, ModelGroup, PlanPreset, Settings } from '../domain/types'
+import type {
+  Account,
+  Cooldown,
+  ModelGroup,
+  PlanPreset,
+  Settings,
+} from '../domain/types'
 import {
   AccountNotFoundError,
   DuplicateAccountIdError,
@@ -11,6 +17,7 @@ import { dexieStorage } from '../services/storage/DexieStorage'
 
 export interface AppState {
   accounts: Account[]
+  cooldowns: Cooldown[]
   modelGroups: ModelGroup[]
   planPresets: PlanPreset[]
   settings: Settings | null
@@ -24,6 +31,10 @@ export interface AppState {
   archiveAccount(id: string): Promise<void>
   unarchiveAccount(id: string): Promise<void>
   deleteAccount(id: string): Promise<void>
+  addCooldowns(cooldowns: Cooldown[]): Promise<void>
+  updateCooldown(cooldown: Cooldown): Promise<void>
+  clearCooldown(id: string): Promise<void>
+  deleteCooldown(id: string): Promise<void>
   updateSettings(settings: Settings): Promise<void>
   clearError(): void
 }
@@ -31,6 +42,7 @@ export interface AppState {
 export function createAppStore(storage: StorageService): StoreApi<AppState> {
   return createStore<AppState>()((set, get) => ({
     accounts: [],
+    cooldowns: [],
     modelGroups: [],
     planPresets: [],
     settings: null,
@@ -43,15 +55,17 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
       set({ isLoading: true, error: null })
       try {
         await storage.initialize()
-        const [accounts, modelGroups, planPresets, settings] =
+        const [accounts, cooldowns, modelGroups, planPresets, settings] =
           await Promise.all([
             storage.getAllAccounts(),
+            storage.getAllCooldowns(),
             storage.getModelGroups(),
             storage.getPlanPresets(),
             storage.getSettings(),
           ])
         set({
           accounts,
+          cooldowns,
           modelGroups,
           planPresets,
           settings,
@@ -143,6 +157,65 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
         await storage.deleteAccount(id)
         set((state) => ({
           accounts: state.accounts.filter((account) => account.id !== id),
+          cooldowns: state.cooldowns.filter(
+            (cooldown) => cooldown.accountId !== id,
+          ),
+          error: null,
+        }))
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    addCooldowns: async (cooldowns) => {
+      try {
+        await storage.createCooldowns(cooldowns)
+        set((state) => ({
+          cooldowns: [...state.cooldowns, ...cooldowns],
+          error: null,
+        }))
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    updateCooldown: async (cooldown) => {
+      if (!get().cooldowns.some((item) => item.id === cooldown.id)) {
+        const error = new Error(`Cooldown "${cooldown.id}" was not found.`)
+        set({ error: error.message })
+        throw error
+      }
+      try {
+        await storage.updateCooldown(cooldown)
+        set((state) => ({
+          cooldowns: state.cooldowns.map((item) =>
+            item.id === cooldown.id ? cooldown : item,
+          ),
+          error: null,
+        }))
+      } catch (error) {
+        set({ error: errorMessage(error) })
+        throw error
+      }
+    },
+
+    clearCooldown: async (id) => {
+      const cooldown = get().cooldowns.find((item) => item.id === id)
+      if (!cooldown) {
+        const error = new Error(`Cooldown "${id}" was not found.`)
+        set({ error: error.message })
+        throw error
+      }
+      await get().updateCooldown({ ...cooldown, state: 'cleared' })
+    },
+
+    deleteCooldown: async (id) => {
+      try {
+        await storage.deleteCooldown(id)
+        set((state) => ({
+          cooldowns: state.cooldowns.filter((item) => item.id !== id),
           error: null,
         }))
       } catch (error) {

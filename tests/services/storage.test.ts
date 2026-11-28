@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import Dexie from 'dexie'
 import {
   DEFAULT_MODEL_GROUPS,
   DEFAULT_PLAN_PRESETS,
@@ -10,7 +11,7 @@ import {
   PURRCAT_DATABASE_NAME,
 } from '../../src/services/storage/PurrcatDatabase'
 import { DuplicateAccountIdError } from '../../src/services/storage/StorageService'
-import type { Account } from '../../src/domain/types'
+import type { Account, Cooldown } from '../../src/domain/types'
 
 const opened: { name: string; storage: DexieStorage }[] = []
 let databaseCounter = 0
@@ -33,6 +34,17 @@ const account: Account = {
   createdAt: 1_777_000_000_000,
 }
 
+const cooldown: Cooldown = {
+  id: 'nap-1',
+  accountId: account.id,
+  modelGroupId: 'gemini-4-hydrogen',
+  hitAt: 1_800_000_000_000,
+  resetAt: 1_800_025_200_000,
+  precision: 'countdown',
+  state: 'active',
+  note: 'Ran out mid-session',
+}
+
 afterEach(async () => {
   const databases = opened.splice(0)
   for (const entry of databases) {
@@ -46,11 +58,11 @@ afterEach(async () => {
 })
 
 describe('DexieStorage', () => {
-  it('opens schema version 1 and seeds groups, presets and default settings once', async () => {
+  it('opens schema version 2 and seeds groups, presets and default settings once', async () => {
     const storage = createStorage()
     await Promise.all([storage.initialize(), storage.initialize()])
 
-    expect(storage.database.verno).toBe(1)
+    expect(storage.database.verno).toBe(2)
     expect(await storage.getModelGroups()).toEqual(DEFAULT_MODEL_GROUPS)
     expect(await storage.getPlanPresets()).toHaveLength(
       DEFAULT_PLAN_PRESETS.length,
@@ -65,6 +77,38 @@ describe('DexieStorage', () => {
       DEFAULT_PLAN_PRESETS.length,
     )
     expect(await storage.database.settings.count()).toBe(1)
+  })
+
+  it('upgrades a version 1 database without losing accounts', async () => {
+    const name = `purrcat-storage-v1-${databaseCounter++}`
+    const legacy = new Dexie(name)
+    legacy.version(1).stores({
+      accounts: '&id, archived, nickname',
+      modelGroups: '&id, sortOrder',
+      planPresets: '[plan+modelGroupId], plan, modelGroupId',
+      settings: '&id',
+    })
+    await legacy.open()
+    await legacy.table('accounts').put(account)
+    await legacy.table('modelGroups').put({
+      ...DEFAULT_MODEL_GROUPS[0],
+      name: 'My Gemini group',
+    })
+    await legacy.table('settings').put({
+      id: 'default',
+      ...DEFAULT_SETTINGS,
+      theme: 'dark',
+    })
+    legacy.close()
+
+    const upgraded = createStorage(name)
+    await upgraded.initialize()
+    expect(await upgraded.getAccountById(account.id)).toEqual(account)
+    expect((await upgraded.getModelGroups())[0].name).toBe('My Gemini group')
+    expect((await upgraded.getSettings()).theme).toBe('dark')
+    expect(upgraded.database.cooldowns).toBeDefined()
+    await upgraded.createCooldowns([cooldown])
+    expect(await upgraded.getAllCooldowns()).toEqual([cooldown])
   })
 
   it('does not overwrite customized seed data on a later database initialization', async () => {
@@ -140,6 +184,30 @@ describe('DexieStorage', () => {
     }
     await storage.updateSettings(settings)
     expect(await storage.getSettings()).toMatchObject(settings)
+  })
+
+  it('persists, edits, clears and deletes cooldown records', async () => {
+    const storage = createStorage()
+    await storage.initialize()
+    await storage.createCooldowns([cooldown])
+    expect(await storage.getAllCooldowns()).toEqual([cooldown])
+
+    const edited = { ...cooldown, resetAt: cooldown.resetAt + 60_000 }
+    await storage.updateCooldown(edited)
+    expect(await storage.getAllCooldowns()).toEqual([edited])
+    await storage.updateCooldown({ ...edited, state: 'cleared' })
+    expect((await storage.getAllCooldowns())[0].state).toBe('cleared')
+    await storage.deleteCooldown(cooldown.id)
+    expect(await storage.getAllCooldowns()).toEqual([])
+  })
+
+  it('removes cooldown records with a permanently deleted account', async () => {
+    const storage = createStorage()
+    await storage.initialize()
+    await storage.createAccount(account)
+    await storage.createCooldowns([cooldown])
+    await storage.deleteAccount(account.id)
+    expect(await storage.getAllCooldowns()).toEqual([])
   })
 
   it('preserves account data after closing and reopening the database', async () => {

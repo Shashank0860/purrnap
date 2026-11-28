@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type {
   Account,
+  Cooldown,
   ModelGroup,
   PlanPreset,
   Settings,
@@ -27,6 +28,7 @@ function makeAccount(id = 'account-1'): Account {
 
 function createMemoryStorage(overrides: Partial<StorageService> = {}) {
   const records: Account[] = []
+  const cooldownRecords: Cooldown[] = []
   const storage: StorageService = {
     initialize: vi.fn(async () => undefined),
     getAllAccounts: vi.fn(async () => [...records]),
@@ -44,6 +46,18 @@ function createMemoryStorage(overrides: Partial<StorageService> = {}) {
       const index = records.findIndex((account) => account.id === id)
       if (index >= 0) records.splice(index, 1)
     }),
+    getAllCooldowns: vi.fn(async () => [...cooldownRecords]),
+    createCooldowns: vi.fn(async (cooldowns) => {
+      cooldownRecords.push(...cooldowns)
+    }),
+    updateCooldown: vi.fn(async (cooldown) => {
+      const index = cooldownRecords.findIndex((item) => item.id === cooldown.id)
+      if (index >= 0) cooldownRecords[index] = cooldown
+    }),
+    deleteCooldown: vi.fn(async (id) => {
+      const index = cooldownRecords.findIndex((item) => item.id === id)
+      if (index >= 0) cooldownRecords.splice(index, 1)
+    }),
     getModelGroups: vi.fn(
       async (): Promise<ModelGroup[]> => DEFAULT_MODEL_GROUPS,
     ),
@@ -54,7 +68,7 @@ function createMemoryStorage(overrides: Partial<StorageService> = {}) {
     updateSettings: vi.fn(async () => undefined),
     ...overrides,
   }
-  return { storage, records }
+  return { storage, records, cooldownRecords }
 }
 
 describe('appStore', () => {
@@ -109,6 +123,39 @@ describe('appStore', () => {
     await store.getState().addAccount(account)
     expect(records).toEqual([account])
     expect(store.getState().accounts).toEqual([account])
+  })
+
+  it('loads cooldowns at initialization and persists add, clear and delete mutations first', async () => {
+    const cooldown: Cooldown = {
+      id: 'nap-1',
+      accountId: 'account-1',
+      modelGroupId: 'gemini-4-hydrogen',
+      hitAt: 1_800_000_000_000,
+      resetAt: 1_800_025_200_000,
+      precision: 'countdown',
+      state: 'active',
+    }
+    const { storage, cooldownRecords } = createMemoryStorage({
+      getAllCooldowns: vi.fn(async () => [...cooldownRecords]),
+    })
+    const store = createAppStore(storage)
+    await store.getState().initialize()
+    expect(store.getState().cooldowns).toEqual([])
+
+    await store.getState().addCooldowns([cooldown])
+    expect(storage.createCooldowns).toHaveBeenCalledWith([cooldown])
+    expect(store.getState().cooldowns).toEqual([cooldown])
+
+    await store.getState().clearCooldown(cooldown.id)
+    expect(store.getState().cooldowns[0].state).toBe('cleared')
+    expect(storage.updateCooldown).toHaveBeenCalledWith({
+      ...cooldown,
+      state: 'cleared',
+    })
+
+    await store.getState().deleteCooldown(cooldown.id)
+    expect(store.getState().cooldowns).toEqual([])
+    expect(storage.deleteCooldown).toHaveBeenCalledWith(cooldown.id)
   })
 
   it('updates an account after storage succeeds', async () => {

@@ -23,3 +23,11 @@
 - 2026-11-28 — Kept archived accounts in local storage and exposed Unarchive; deletion is separately confirmed before permanently removing only the selected account.
 - 2026-11-28 — Persisted System/Light/Dark selection in the settings record; System removes the explicit theme attribute and follows the operating system preference.
 - 2026-11-28 — Derived archived-card mood with `getAccountStatus` directly because the domain sorter correctly excludes archived rows.
+- 2026-11-28 — Added cooldowns in Dexie schema version 2 and left the version 1 stores unchanged in the upgrade path; existing accounts and user-customized settings remain intact.
+- 2026-11-28 — Batch-created “All models” cooldowns in a single IndexedDB transaction so a partial multi-group log cannot be reported as saved.
+- 2026-11-28 — Reused `parseDuration`, `parseExactTime`, `buildCooldown`, `getAccountStatus` and `sortAccounts` for the Nap time and Home flows; parsing and sorting rules remain in the existing domain layer.
+- 2026-11-28 — Kept countdown ticks inside each countdown component and schedule one Home refresh for the nearest reset; only the relevant timer or reset boundary updates, instead of ticking the full dashboard each second.
+- 2026-11-28 — At an elapsed reset, the Home view recomputes derived status from the injected clock and shows the existing just-woke Cat state for three seconds.
+- 2026-11-28 — Kept the “I need” result list in domain sort order and show the first ready account as the suggestion; model-specific availability stays based on the Phase 1 domain result.
+- 2026-11-28 — Permanently deleting an account cascades to its cooldown records in one transaction, while archiving leaves cooldown history recoverable.
+- 2026-11-28 — Did not add dependencies for countdowns or time formatting; native timers and Intl/local Date formatting are sufficient for this phase.

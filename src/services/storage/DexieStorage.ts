@@ -1,5 +1,6 @@
 import type {
   Account,
+  Cooldown,
   ModelGroup,
   PlanPreset,
   Settings,
@@ -103,8 +104,65 @@ export class DexieStorage implements StorageService {
   }
 
   deleteAccount(id: string): Promise<void> {
-    return this.withError('delete account', () =>
-      this.database.accounts.delete(id),
+    return this.withError('delete account', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.accounts,
+        this.database.cooldowns,
+        async () => {
+          await this.database.accounts.delete(id)
+          await this.database.cooldowns.where('accountId').equals(id).delete()
+        },
+      )
+    })
+  }
+
+  getAllCooldowns(): Promise<Cooldown[]> {
+    return this.withError('get cooldowns', () =>
+      this.database.cooldowns.toArray(),
+    )
+  }
+
+  createCooldowns(cooldowns: Cooldown[]): Promise<void> {
+    return this.withError('create cooldowns', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.cooldowns,
+        async () => {
+          const ids = new Set<string>()
+          for (const cooldown of cooldowns) {
+            if (
+              ids.has(cooldown.id) ||
+              (await this.database.cooldowns.get(cooldown.id))
+            ) {
+              throw new Error(`Cooldown ID "${cooldown.id}" already exists.`)
+            }
+            ids.add(cooldown.id)
+          }
+          await this.database.cooldowns.bulkAdd(cooldowns)
+        },
+      )
+    })
+  }
+
+  updateCooldown(cooldown: Cooldown): Promise<void> {
+    return this.withError('update cooldown', async () => {
+      await this.database.transaction(
+        'rw',
+        this.database.cooldowns,
+        async () => {
+          if (!(await this.database.cooldowns.get(cooldown.id))) {
+            throw new Error(`Cooldown "${cooldown.id}" was not found.`)
+          }
+          await this.database.cooldowns.put(cooldown)
+        },
+      )
+    })
+  }
+
+  deleteCooldown(id: string): Promise<void> {
+    return this.withError('delete cooldown', () =>
+      this.database.cooldowns.delete(id),
     )
   }
 

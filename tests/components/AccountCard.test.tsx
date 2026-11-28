@@ -50,7 +50,8 @@ describe('AccountCard', () => {
     expect(screen.getByText('Pro')).toBeInTheDocument()
     expect(screen.getByText('biscuit@example.test')).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /tabby cat/ })).toBeInTheDocument()
-    expect(screen.getByText('Gemini · Ready')).toBeInTheDocument()
+    expect(screen.getByText('Gemini')).toBeInTheDocument()
+    expect(screen.getByText('Ready')).toBeInTheDocument()
     expect(screen.queryByText(/Retired/)).not.toBeInTheDocument()
   })
 

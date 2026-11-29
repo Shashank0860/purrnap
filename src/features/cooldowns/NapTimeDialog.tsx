@@ -96,6 +96,8 @@ export function NapTimeDialog({
 
   useEffect(() => {
     if (!open) return
+    // Reset the sheet inputs to the current cooldown/account on open.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setNow(clock.now())
     setError(null)
     if (editCooldown) {
@@ -163,7 +165,7 @@ export function NapTimeDialog({
     }
   }, [mode, duration, exactTime, now, earlierHit])
 
-  const preview = useMemo(() => {
+  const preview = (() => {
     if (!account || groupIds.length === 0 || !inputResult.input) return []
     const previewNow = now
     return groupIds.flatMap((modelGroupId) => {
@@ -178,7 +180,7 @@ export function NapTimeDialog({
       })
       return result.ok ? [{ modelGroupId, resetAt: result.value.resetAt }] : []
     })
-  }, [account, groupIds, inputResult.input, now, presets])
+  })()
 
   function toggleGroup(id: string) {
     setGroupIds((selected) =>

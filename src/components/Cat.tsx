@@ -17,12 +17,14 @@ const coatColors: Record<Coat, { base: string; patch?: string }> = {
 }
 
 function useReducedMotion(): boolean {
-  const [reducedMotion, setReducedMotion] = useState(false)
+  const [reducedMotion, setReducedMotion] = useState(
+    () =>
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false,
+  )
 
   useEffect(() => {
     const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     if (!query) return
-    setReducedMotion(query.matches)
     const update = () => setReducedMotion(query.matches)
     query.addEventListener?.('change', update)
     return () => query.removeEventListener?.('change', update)

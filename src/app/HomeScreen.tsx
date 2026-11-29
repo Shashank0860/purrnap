@@ -428,7 +428,7 @@ export function HomeScreen({
       )}
 
       <button
-        className="fixed bottom-5 right-5 z-20 min-h-14 rounded-full border-[2.5px] border-ink bg-tabby px-5 py-3 font-extrabold shadow-[3px_3px_0_var(--ink)] sm:bottom-8 sm:right-8"
+        className="safe-area-fab fixed z-20 min-h-14 rounded-full border-[2.5px] border-ink bg-tabby px-5 py-3 font-extrabold shadow-[3px_3px_0_var(--ink)]"
         onClick={openCreateDialog}
         type="button"
       >
@@ -471,7 +471,7 @@ export function HomeScreen({
       {confirmation && (
         <p
           aria-live="polite"
-          className="fixed bottom-20 left-4 right-4 z-30 mx-auto max-w-md rounded-2xl border-2 border-ink bg-mint p-4 text-center font-bold shadow-[3px_3px_0_var(--ink)] sm:bottom-8"
+          className="safe-area-toast fixed left-4 right-4 z-30 mx-auto max-w-md rounded-2xl border-2 border-ink bg-mint p-4 text-center font-bold shadow-[3px_3px_0_var(--ink)]"
           role="status"
         >
           {confirmation}

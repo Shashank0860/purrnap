@@ -1,15 +1,15 @@
 # CatNap progress
 
-| Phase | Name            | Status      |
-| ----- | --------------- | ----------- |
-| 0     | Foundations     | Done        |
-| 1     | The brain       | Done        |
-| 2     | Cats            | Done        |
-| 3     | Napping         | Done        |
-| 4     | Meow (web)      | Done        |
-| 5     | Home sweet home | Next        |
-| 6     | Real meow       | Not started |
-| 7     | Polish          | Not started |
+| Phase | Name            | Status                          |
+| ----- | --------------- | ------------------------------- |
+| 0     | Foundations     | Done                            |
+| 1     | The brain       | Done                            |
+| 2     | Cats            | Done                            |
+| 3     | Napping         | Done                            |
+| 4     | Meow (web)      | Done                            |
+| 5     | Home sweet home | Implemented; deployment pending |
+| 6     | Real meow       | Not started                     |
+| 7     | Polish          | Not started                     |
 
 ## Done
 
@@ -34,13 +34,19 @@
 - Added browser notification permission/test flows and an in-tab scheduler that reconciles active cooldowns on startup, focus and visibility changes; added quiet-hour and lead-time handling.
 - Added downloadable `.ics` reminders and Google Calendar event links for active cooldowns, plus the in-app wake banner.
 - Updated local font imports to Fredoka and Nunito Latin subsets only; added Phase 4 service and storage coverage. All 108 tests pass across 17 files; typecheck, lint and production build pass.
+- Added the CatNap PWA manifest with 192px, 512px and safe-padded maskable cat icons, standalone display metadata, and relative URLs for root or subpath hosting.
+- Configured the Vite PWA plugin to generate a versioned Workbox service worker that precaches the app shell, versioned bundles, local fonts and icons, uses an offline navigation fallback, and cleans obsolete caches without runtime-caching external requests or user data.
+- Added browser install detection/prompt handling, installed-state detection, fallback install instructions, a subtle offline/return-online indicator, and a user-confirmed update/reload notice.
+- Added safe-area viewport and spacing support, status-bar theme color updates, and PWA UI tests. Typecheck and lint pass; 112 tests pass across 18 files; the production build emits the manifest, service worker and 24 precache entries.
+- Clean-lockfile lint verification exposed existing React Hooks/compiler diagnostics in three legacy components; reduced-motion initialization was moved to its initial state and documented effect-based form resets were retained, with no visible behavior changes. The preview list no longer uses unnecessary manual memoization.
 
 ## Next
 
-- Phase 5: Home sweet home — add the installable PWA manifest, offline support and deployment setup.
+- Complete Phase 5 acceptance by deploying to an HTTPS live URL and verifying install and offline CRUD in a supported browser; then proceed to Phase 6.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
 - A browser-based Phase 3 visual audit, including the 390px viewport, was not completed; responsive styling and behavior are covered in source/tests but not visually certified here.
 - Web notifications depend on browser permission and an open CatNap tab; use the calendar export for reminders while the app is closed. No 390px browser visual audit was performed for Phase 4.
+- Phase 5's production manifest and worker build successfully, and unit tests cover install, offline-state and update UI. A browser-level install/offline CRUD session and a live deployment URL have not been verified yet; deployment remains pending. PWA service-worker registration is enabled for production builds, not the Vite dev server.

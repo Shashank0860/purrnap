@@ -1,15 +1,23 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 
 const isWindows = process.platform === 'win32'
-const wrapper = join('android', isWindows ? 'gradlew.bat' : 'gradlew')
-const apk = join('android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk')
+const androidDirectory = resolve('android')
+const wrapperName = isWindows ? 'gradlew.bat' : './gradlew'
+const wrapperPath = join(androidDirectory, isWindows ? 'gradlew.bat' : 'gradlew')
+const variant = process.argv[2] ?? 'debug'
+
+if (!['debug', 'release'].includes(variant)) {
+  console.error('Build variant must be "debug" or "release".')
+  process.exit(1)
+}
+
 const sdk = process.env.ANDROID_HOME ?? process.env.ANDROID_SDK_ROOT
 const java = spawnSync('java', ['-version'], { stdio: 'ignore' })
 
-if (!existsSync(wrapper)) {
-  console.error(`Gradle wrapper not found: ${wrapper}`)
+if (!existsSync(wrapperPath)) {
+  console.error(`Gradle wrapper not found: ${wrapperPath}`)
   process.exit(1)
 }
 if (!sdk || !existsSync(sdk)) {
@@ -19,14 +27,37 @@ if (!sdk || !existsSync(sdk)) {
   process.exit(1)
 }
 if (java.error || java.status !== 0) {
-  console.error('Java is unavailable. Install a JDK and set JAVA_HOME before building Android.')
+  console.error(
+    'Java is unavailable. Install JDK 21 and set JAVA_HOME before building Android.',
+  )
   process.exit(1)
 }
 
+if (variant === 'release') {
+  const signingKeys = [
+    'PURRNAP_KEYSTORE_PATH',
+    'PURRNAP_KEYSTORE_PASSWORD',
+    'PURRNAP_KEY_ALIAS',
+    'PURRNAP_KEY_PASSWORD',
+  ]
+  const missing = signingKeys.filter((key) => !process.env[key]?.trim())
+  if (missing.length) {
+    console.error(
+      `Release signing is not configured. Set these environment variables: ${missing.join(', ')}.`,
+    )
+    process.exit(1)
+  }
+  if (!existsSync(process.env.PURRNAP_KEYSTORE_PATH)) {
+    console.error('PURRNAP_KEYSTORE_PATH does not point to a keystore file.')
+    process.exit(1)
+  }
+}
+
+const task = variant === 'release' ? 'assembleRelease' : 'assembleDebug'
 const result = spawnSync(
-  isWindows ? 'cmd.exe' : wrapper,
-  isWindows ? ['/d', '/s', '/c', `${wrapper} assembleDebug`] : ['assembleDebug'],
-  { stdio: 'inherit', shell: false },
+  isWindows ? 'cmd.exe' : wrapperPath,
+  isWindows ? ['/d', '/s', '/c', `${wrapperName} ${task}`] : [task],
+  { cwd: androidDirectory, stdio: 'inherit', shell: false },
 )
 
 if (result.error) {
@@ -34,9 +65,19 @@ if (result.error) {
   process.exit(1)
 }
 if (result.status !== 0) process.exit(result.status ?? 1)
-if (!existsSync(apk)) {
-  console.error(`Gradle finished without producing ${apk}`)
+
+const apkPath = join(
+  androidDirectory,
+  'app',
+  'build',
+  'outputs',
+  'apk',
+  variant,
+  `app-${variant}.apk`,
+)
+if (!existsSync(apkPath)) {
+  console.error(`Gradle finished without producing ${apkPath}`)
   process.exit(1)
 }
 
-console.log(`Debug APK: ${apk}`)
+console.log(`${variant === 'release' ? 'Release' : 'Debug'} APK: ${apkPath}`)

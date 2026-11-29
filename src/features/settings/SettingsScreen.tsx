@@ -4,6 +4,7 @@ import { makeBackup, parseBackup } from '../../services/storage/backup'
 import { exportBackupFile } from '../../services/storage/backupActions'
 import type { PermissionState } from '../../services/notifications/NotificationScheduler'
 import { notificationScheduler } from '../../services/notifications/platformNotificationScheduler'
+import { getScheduledReminders } from '../../services/notifications/reminders'
 import {
   isAndroidApp,
   isNativeApp,
@@ -58,15 +59,7 @@ export function SettingsScreen({
 
   if (!settings) return null
 
-  const reminders = cooldowns.flatMap((cooldown) => {
-    const account = accounts.find(
-      (item) => item.id === cooldown.accountId && !item.archived,
-    )
-    const group = groups.find((item) => item.id === cooldown.modelGroupId)
-    return account && group
-      ? [{ cooldown, accountName: account.nickname, groupName: group.name }]
-      : []
-  })
+  const reminders = getScheduledReminders(accounts, groups, cooldowns)
   const change = (patch: Partial<Settings>) =>
     void updateSettings({ ...settings, ...patch })
       .then(() => setMessage('Settings saved.'))

@@ -1,4 +1,23 @@
 import type { Cooldown, Settings } from '../../domain/types'
+import type { Reminder } from './NotificationScheduler'
+
+export function latestActiveReminders(reminders: Reminder[]): Reminder[] {
+  const latestByGroup = new Map<string, Reminder>()
+  for (const reminder of reminders) {
+    const { cooldown } = reminder
+    if (cooldown.state !== 'active') continue
+    const key = JSON.stringify([cooldown.accountId, cooldown.modelGroupId])
+    const current = latestByGroup.get(key)?.cooldown
+    if (
+      !current ||
+      cooldown.hitAt > current.hitAt ||
+      (cooldown.hitAt === current.hitAt && cooldown.resetAt > current.resetAt)
+    ) {
+      latestByGroup.set(key, reminder)
+    }
+  }
+  return [...latestByGroup.values()]
+}
 
 export function notificationTime(
   cooldown: Cooldown,

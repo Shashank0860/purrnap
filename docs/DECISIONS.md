@@ -70,3 +70,10 @@
 - 2026-11-29 — Kept state-specific SVG illustrations visible with reduced motion while disabling animated classes; the visual state remains understandable without movement.
 - 2026-11-29 — Kept Phase 7 on `feature/phase-7-polish` and did not add packages; the existing PWA and Capacitor architecture remains the cross-platform implementation.
 - 2026-11-29 — Recorded Android verification as sync-only because Java, `adb`, and Android SDK environment paths are unavailable; no APK or hardware behavior is claimed as tested.
+- 2026-11-29 — Based `release/final-preparation` directly on Phase 7 after verifying Phase 6, Phase 5, and `master` ancestry; their changes are already in one history, so no merge commit or duplicate cherry-pick was needed.
+- 2026-11-29 — Schedule only the latest active cooldown per visible account/model pair, using the domain's hit-time then reset-time precedence; superseded, cleared, archived-account and retired-group entries should not create misleading notifications.
+- 2026-11-29 — Refresh Account details only at the nearest reset boundary and on app resume; this updates derived status without adding a one-second timer to the whole screen.
+- 2026-11-29 — Keep Android signing credentials outside Git and read them from `PURRNAP_KEYSTORE_PATH`, `PURRNAP_KEYSTORE_PASSWORD`, `PURRNAP_KEY_ALIAS`, and `PURRNAP_KEY_PASSWORD`; release build requires all four values and an existing keystore.
+- 2026-11-29 — Run the Gradle wrapper with `android/` as its working directory; the wrapper resolves its distribution independently, but Gradle needs the Android project directory for settings and tasks.
+- 2026-11-29 — Retained the existing app ID `com.purrnap.app` and both existing visible names during release prep; the blueprint and web shell say CatNap while Android/PWA metadata says Purrnap, so settle display branding before store publication without changing the blueprint.
+- 2026-11-29 — Seeded the smoke test's app-store state in memory instead of opening the shared IndexedDB database; parallel test files can then clear storage without racing app initialization.

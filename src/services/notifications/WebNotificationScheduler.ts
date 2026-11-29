@@ -4,7 +4,7 @@ import type {
   PermissionState,
   Reminder,
 } from './NotificationScheduler'
-import { notificationTime } from './notificationTime'
+import { latestActiveReminders, notificationTime } from './notificationTime'
 
 export class WebNotificationScheduler implements NotificationScheduler {
   private timers = new Map<string, number>()
@@ -57,14 +57,14 @@ export class WebNotificationScheduler implements NotificationScheduler {
   }
 
   async reconcileAll(reminders: Reminder[], settings: Settings): Promise<void> {
+    const effectiveReminders = latestActiveReminders(reminders)
     const live = new Set(
-      reminders
-        .filter((item) => item.cooldown.state === 'active')
-        .map((item) => item.cooldown.id),
+      effectiveReminders.map((item) => item.cooldown.id),
     )
     for (const id of [...this.timers.keys()])
       if (!live.has(id)) await this.cancel(id)
-    for (const reminder of reminders) await this.schedule(reminder, settings)
+    for (const reminder of effectiveReminders)
+      await this.schedule(reminder, settings)
   }
 
   async sendTestNotification(settings: Settings): Promise<void> {

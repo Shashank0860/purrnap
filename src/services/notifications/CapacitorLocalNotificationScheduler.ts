@@ -10,7 +10,7 @@ import type {
   PermissionState,
   Reminder,
 } from './NotificationScheduler'
-import { notificationTime } from './notificationTime'
+import { latestActiveReminders, notificationTime } from './notificationTime'
 
 export const REMINDER_SOUND_CHANNEL = 'purrnap-reminders-sound'
 export const REMINDER_SILENT_CHANNEL = 'purrnap-reminders-silent'
@@ -145,10 +145,10 @@ export class CapacitorLocalNotificationScheduler
 
   private async reconcile(reminders: Reminder[], settings: Settings): Promise<void> {
     await this.ensureChannels()
+    const effectiveReminders = latestActiveReminders(reminders)
     const ids = new Map<string, number>()
     const used = new Set<number>([TEST_NOTIFICATION_ID])
-    for (const reminder of reminders
-      .filter((item) => item.cooldown.state === 'active')
+    for (const reminder of effectiveReminders
       .slice()
       .sort((left, right) => left.cooldown.id.localeCompare(right.cooldown.id))) {
       let id = stableNotificationId(reminder.cooldown.id)
@@ -166,7 +166,7 @@ export class CapacitorLocalNotificationScheduler
     const now = Date.now()
     const desired = new Map<number, LocalNotificationSchema>()
     if (permission === 'granted') {
-      for (const reminder of reminders) {
+      for (const reminder of effectiveReminders) {
         const id = ids.get(reminder.cooldown.id)
         const triggerAt = notificationTime(reminder.cooldown, settings, now)
         if (id === undefined || triggerAt === undefined) continue

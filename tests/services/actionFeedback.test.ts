@@ -30,7 +30,7 @@ describe('playActionFeedback', () => {
   })
 
   it('gracefully handles audio APIs that throw', async () => {
-    const audioContext = vi.fn(() => {
+    const audioContext = vi.fn(function AudioContextConstructor() {
       throw new Error('Audio is unavailable')
     })
     vi.stubGlobal('AudioContext', audioContext)

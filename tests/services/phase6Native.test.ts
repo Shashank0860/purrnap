@@ -5,7 +5,10 @@ import {
   CapacitorLocalNotificationScheduler,
   REMINDER_SILENT_CHANNEL,
 } from '../../src/services/notifications/CapacitorLocalNotificationScheduler'
-import { notificationTime } from '../../src/services/notifications/notificationTime'
+import {
+  latestActiveReminders,
+  notificationTime,
+} from '../../src/services/notifications/notificationTime'
 
 const now = new Date(2026, 4, 21, 12).getTime()
 const cooldown: Cooldown = {
@@ -28,6 +31,37 @@ afterEach(() => {
 })
 
 describe('Phase 6 native notifications', () => {
+  it('selects the latest cooldown per account and model group', () => {
+    const reminder = (id: string, hitAt: number, resetAt: number) => ({
+      cooldown: {
+        ...cooldown,
+        id,
+        hitAt,
+        resetAt,
+      },
+      accountName: 'Mochi',
+      groupName: 'Gemini',
+    })
+    const winners = latestActiveReminders([
+      reminder('older', now - 30, now + 300),
+      reminder('latest-hit', now - 10, now + 100),
+      reminder('latest-reset-tie', now - 10, now + 200),
+      {
+        ...reminder('cleared', now, now + 500),
+        cooldown: { ...cooldown, id: 'cleared', hitAt: now, state: 'cleared' },
+      },
+      {
+        ...reminder('other-group', now - 10, now + 100),
+        cooldown: { ...cooldown, id: 'other-group', modelGroupId: 'group-2' },
+      },
+    ])
+
+    expect(winners.map((item) => item.cooldown.id)).toEqual([
+      'latest-reset-tie',
+      'other-group',
+    ])
+  })
+
   it('uses reset time minus the selected lead time and ignores inactive or past reminders', () => {
     const at = new Date(2026, 4, 21, 12).getTime()
     expect(
@@ -88,7 +122,20 @@ describe('Phase 6 native notifications', () => {
       }),
     } as unknown as LocalNotificationsPlugin
     const scheduler = new CapacitorLocalNotificationScheduler(plugin)
-    const reminders = [{ cooldown, accountName: 'Mochi', groupName: 'Gemini' }]
+    const olderReminder = {
+      cooldown: {
+        ...cooldown,
+        id: 'older-nap',
+        hitAt: now - 120_000,
+        resetAt: now + 180_000,
+      },
+      accountName: 'Mochi',
+      groupName: 'Gemini',
+    }
+    const reminders = [
+      olderReminder,
+      { cooldown, accountName: 'Mochi', groupName: 'Gemini' },
+    ]
 
     await scheduler.reconcileAll(reminders, settings)
     await scheduler.reconcileAll(reminders, settings)
@@ -96,6 +143,7 @@ describe('Phase 6 native notifications', () => {
     expect(scheduled).toHaveLength(1)
     expect(scheduled[0].isExactNotification).toBe(false)
     expect(scheduled[0].schedule?.at?.getTime()).toBe(cooldown.resetAt)
+    expect(scheduled[0].extra?.cooldownId).toBe(cooldown.id)
     expect(scheduled[0].extra?.channelId).toBe(REMINDER_SILENT_CHANNEL)
     expect(plugin.createChannel).toHaveBeenCalledTimes(2)
 

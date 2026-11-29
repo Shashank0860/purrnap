@@ -84,7 +84,12 @@ export function NapTimeDialog({
   createId = () => crypto.randomUUID(),
 }: NapTimeDialogProps) {
   const visibleGroups = groups.filter((group) => !group.hidden)
-  const activeAccounts = accounts.filter((account) => !account.archived)
+  const activeAccounts = accounts.filter(
+    (account) => !account.archived || account.id === editCooldown?.accountId,
+  )
+  const selectionGroups = groups.filter(
+    (group) => !group.hidden || group.id === editCooldown?.modelGroupId,
+  )
   const [accountId, setAccountId] = useState('')
   const [groupIds, setGroupIds] = useState<string[]>([])
   const [mode, setMode] = useState<Mode>('estimate')
@@ -303,13 +308,16 @@ export function NapTimeDialog({
               className="w-full rounded-2xl border-2 border-ink bg-cream px-4 py-3 outline-none focus:ring-2 focus:ring-tabby"
               disabled={Boolean(editCooldown)}
               id="nap-account"
-              onChange={(event) => setAccountId(event.target.value)}
+              onChange={(event) => {
+                setAccountId(event.target.value)
+                setError(null)
+              }}
               value={accountId}
             >
               <option value="">Choose an account</option>
               {activeAccounts.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.nickname}
+                  {item.nickname}{item.archived ? ' (archived)' : ''}
                 </option>
               ))}
             </select>
@@ -328,7 +336,7 @@ export function NapTimeDialog({
               </button>
             )}
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {visibleGroups.map((group) => (
+              {selectionGroups.map((group) => (
                 <label
                   className="flex min-h-11 items-center gap-3 rounded-xl border border-ink/50 px-3 py-2 font-semibold"
                   key={group.id}
@@ -339,7 +347,7 @@ export function NapTimeDialog({
                     onChange={() => toggleGroup(group.id)}
                     type="checkbox"
                   />
-                  {group.name}
+                  {group.name}{group.hidden ? ' (retired)' : ''}
                 </label>
               ))}
             </div>
@@ -385,7 +393,10 @@ export function NapTimeDialog({
                 autoComplete="off"
                 className="w-full rounded-2xl border-2 border-ink bg-cream px-4 py-3 outline-none focus:ring-2 focus:ring-tabby"
                 id="nap-duration"
-                onChange={(event) => setDuration(event.target.value)}
+                onChange={(event) => {
+                  setDuration(event.target.value)
+                  setError(null)
+                }}
                 placeholder="4d 22h, 5h, 30m"
                 value={duration}
               />
@@ -405,7 +416,10 @@ export function NapTimeDialog({
                 autoComplete="off"
                 className="w-full rounded-2xl border-2 border-ink bg-cream px-4 py-3 outline-none focus:ring-2 focus:ring-tabby"
                 id="nap-reset-time"
-                onChange={(event) => setExactTime(event.target.value)}
+                onChange={(event) => {
+                  setExactTime(event.target.value)
+                  setError(null)
+                }}
                 placeholder="5/21/2026, 5:29:42 PM"
                 value={exactTime}
               />
@@ -424,9 +438,10 @@ export function NapTimeDialog({
               <select
                 className="w-full rounded-2xl border-2 border-ink bg-cream px-4 py-3 outline-none focus:ring-2 focus:ring-tabby"
                 id="nap-hit-earlier"
-                onChange={(event) =>
+                onChange={(event) => {
                   setEarlierHit(event.target.value as EarlierHit)
-                }
+                  setError(null)
+                }}
                 value={earlierHit}
               >
                 <option value="now">Just now</option>
@@ -481,7 +496,7 @@ export function NapTimeDialog({
             )}
           </div>
 
-          {inputResult.error && (
+          {inputResult.error && !error && (
             <p
               className="rounded-xl border-2 border-hiss bg-hiss/15 p-3 text-sm font-bold"
             >

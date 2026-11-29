@@ -4,6 +4,14 @@ Purrnap uses the same React app in web and Android builds. The Android app loads
 local copy of the production web bundle from Capacitor; it does not need a server
 or network access to start.
 
+The current Android application ID is `com.purrnap.app` (keep it stable for
+future in-place updates), its launcher label is `Purrnap`, and the current
+version is `1.0` / version code `1`. The project uses min SDK 24, compile/target
+SDK 36, Android Gradle Plugin 8.13.0, and the checked-in Gradle 8.14.3 wrapper.
+The manifest requests Internet access for the local WebView, notification
+permission, and exact-alarm access; notification restore/boot permissions are
+contributed by the Capacitor Local Notifications plugin manifest.
+
 ## Required software
 
 - Node.js and npm (use the versions recorded by the project/tooling).
@@ -11,7 +19,8 @@ or network access to start.
   Tools.
 - A Java 21 JDK. Android Studio's bundled JBR is suitable; Gradle uses the JDK
   configured in Android Studio or `JAVA_HOME`.
-- An Android device or emulator for installation and device testing.
+- Android SDK Platform Tools (`adb`) and an Android device or emulator for
+  installation and device testing.
 
 ## Build and open Android Studio
 
@@ -29,7 +38,8 @@ project in Android Studio and wait for Gradle sync. Select **Build > Build Bundl
 / APK(s) > Build APK(s)** for a debug APK.
 
 To build from the command line instead, install Android Studio's SDK and set
-`ANDROID_HOME` or `ANDROID_SDK_ROOT` to its SDK directory, then run:
+`ANDROID_HOME` or `ANDROID_SDK_ROOT` to its SDK directory, ensure `java` from
+JDK 21 is available on `PATH`, then run:
 
 ```sh
 npm run android:build:debug
@@ -41,6 +51,10 @@ The successful build prints and creates:
 android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
+The checked-in Gradle wrapper runs from the `android/` project directory. The
+build script checks the SDK and Java first and prints the APK path after a
+successful build.
+
 Install on a connected device with USB debugging enabled:
 
 ```sh
@@ -48,7 +62,22 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Do not commit this generated APK, local SDK paths or signing files. A release
-APK/AAB requires a separately configured signing key; no key is stored here.
+APK requires a separately configured signing key; no key is stored here. The
+release build reads credentials only from these environment variables:
+
+```text
+PURRNAP_KEYSTORE_PATH
+PURRNAP_KEYSTORE_PASSWORD
+PURRNAP_KEY_ALIAS
+PURRNAP_KEY_PASSWORD
+```
+
+Keep the keystore and passwords in a private backup/password manager. Set the
+variables in the current shell, then run `npm run android:build:release`. The
+script refuses to build a release APK unless all four values are set and the
+keystore file exists. A successful signed output is
+`android/app/build/outputs/apk/release/app-release.apk`. Do not paste secrets
+into the repository or commit them.
 
 ## Local data and platform behavior
 
@@ -67,6 +96,21 @@ also user-controlled in system settings. Notifications and the app's bundled
 assets work offline. Google Calendar is opened only when tapped; `.ics` export uses
 the Android share sheet.
 
+The Local Notifications plugin manifest declares its restore receiver for device
+boot, locked boot and Quick Boot, together with the required boot-completed
+permission. This configuration has been inspected but still needs a device test.
+Quiet-hour suppression and the user's lead-time preference also apply to native
+scheduled reminders.
+
 The Capacitor build disables PWA service-worker registration; the installed
 Android app loads its own bundled web files. Normal web production builds retain
 the existing PWA and GitHub Pages base path.
+
+## Release preparation status
+
+This environment did not have `JAVA_HOME`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`,
+`java`, `adb` or a local Android SDK installed. `npm run cap:sync` can still
+prepare the Android assets, but no APK or physical-device behavior is claimed as
+verified. Before building, install Android Studio with SDK Platform 36 and Build
+Tools, configure JDK 21, and make SDK Platform Tools available so `adb` is on
+`PATH`. For a signed release build, provide the four signing variables above.

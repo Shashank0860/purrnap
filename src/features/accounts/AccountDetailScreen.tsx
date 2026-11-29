@@ -1,11 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Cooldown } from '../../domain/types'
 import { getAccountStatus } from '../../domain/status'
 import { AccountCard } from '../../components/AccountCard'
 import { AccountDialog } from './AccountDialog'
 import { NapTimeDialog } from '../cooldowns/NapTimeDialog'
 import { SystemClock } from '../../services/clock/SystemClock'
+import { subscribeToAppResume } from '../../services/platform/capacitorRuntime'
 import { useAppStore } from '../../store/appStore'
+
+const accountClock = new SystemClock()
 
 export function AccountDetailScreen({
   accountId,
@@ -31,7 +34,32 @@ export function AccountDetailScreen({
   const [editCooldown, setEditCooldown] = useState<Cooldown>()
   const [notice, setNotice] = useState('')
   const account = accounts.find((item) => item.id === accountId)
-  const now = new SystemClock().now()
+  const related = cooldowns.filter((item) => item.accountId === accountId)
+  const [now, setNow] = useState(() => accountClock.now())
+  const nextResetAt = related.reduce<number | undefined>(
+    (soonest, item) =>
+      item.state === 'active' &&
+      item.resetAt > now &&
+      (soonest === undefined || item.resetAt < soonest)
+        ? item.resetAt
+        : soonest,
+    undefined,
+  )
+
+  useEffect(() => {
+    if (nextResetAt === undefined) return
+    const timeout = window.setTimeout(
+      () => setNow(accountClock.now()),
+      Math.min(2_147_000_000, Math.max(0, nextResetAt - accountClock.now())),
+    )
+    return () => window.clearTimeout(timeout)
+  }, [nextResetAt])
+
+  useEffect(
+    () => subscribeToAppResume(() => setNow(accountClock.now())),
+    [],
+  )
+
   if (!account)
     return (
       <div className="mx-auto max-w-4xl p-5">
@@ -43,7 +71,6 @@ export function AccountDetailScreen({
         </p>
       </div>
     )
-  const related = cooldowns.filter((item) => item.accountId === account.id)
   const run = (action: Promise<void>) =>
     void action
       .then(() => setNotice('Saved.'))

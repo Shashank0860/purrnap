@@ -1,5 +1,15 @@
 apply plugin: 'com.android.application'
 
+def releaseSigning = [
+    storeFile: System.getenv('PURRNAP_KEYSTORE_PATH'),
+    storePassword: System.getenv('PURRNAP_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('PURRNAP_KEY_ALIAS'),
+    keyPassword: System.getenv('PURRNAP_KEY_PASSWORD'),
+]
+def hasReleaseSigning = releaseSigning.values().every { value ->
+    value != null && !value.trim().isEmpty()
+}
+
 android {
     namespace = "com.purrnap.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -16,8 +26,19 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseSigning.storeFile)
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasReleaseSigning) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

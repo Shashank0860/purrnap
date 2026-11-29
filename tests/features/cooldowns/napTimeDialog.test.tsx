@@ -24,6 +24,7 @@ afterEach(() => cleanup())
 function renderDialog(
   options: {
     onSave?: (cooldowns: Cooldown[]) => Promise<void>
+    accounts?: Account[]
     groups?: typeof DEFAULT_MODEL_GROUPS
     presets?: typeof DEFAULT_PLAN_PRESETS
     editCooldown?: Cooldown
@@ -35,7 +36,7 @@ function renderDialog(
   const onSaved = vi.fn()
   render(
     <NapTimeDialog
-      accounts={[account]}
+      accounts={options.accounts ?? [account]}
       clock={clock}
       createId={() => `nap-generated-${++id}`}
       editCooldown={options.editCooldown}
@@ -134,6 +135,7 @@ describe('NapTimeDialog', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('can’t read that time')
 
     fireEvent.click(screen.getByRole('button', { name: 'Exact time' }))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     fireEvent.change(screen.getByPlaceholderText('5/21/2026, 5:29:42 PM'), {
       target: { value: '4/20/2026, 10:00 AM' },
     })
@@ -178,6 +180,43 @@ describe('NapTimeDialog', () => {
         precision: 'exact',
         state: 'active',
         note: 'original',
+      }),
+    ])
+  })
+
+  it('can edit a cooldown from an archived account and a retired group', async () => {
+    const existing: Cooldown = {
+      id: 'archived-nap',
+      accountId: account.id,
+      modelGroupId: 'gemini-4-hydrogen',
+      hitAt: now - 60_000,
+      resetAt: now + 2 * 3_600_000,
+      precision: 'estimate',
+      state: 'active',
+    }
+    const archivedAccount = { ...account, archived: true }
+    const groups = DEFAULT_MODEL_GROUPS.map((group) =>
+      group.id === existing.modelGroupId ? { ...group, hidden: true } : group,
+    )
+    const { onSave } = renderDialog({
+      accounts: [archivedAccount],
+      editCooldown: existing,
+      groups,
+    })
+
+    expect(screen.getByRole('option', { name: 'Biscuit (archived)' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Gemini 4 Hydrogen (retired)')).toBeChecked()
+    fireEvent.change(screen.getByPlaceholderText('5/21/2026, 5:29:42 PM'), {
+      target: { value: '5/2/2026, 10:00 AM' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await onSave).toHaveBeenCalledWith([
+      expect.objectContaining({
+        id: existing.id,
+        accountId: archivedAccount.id,
+        modelGroupId: existing.modelGroupId,
+        precision: 'exact',
       }),
     ])
   })

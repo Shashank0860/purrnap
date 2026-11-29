@@ -53,15 +53,22 @@
 - Added onboarding, legacy settings migration, Cat motion and feedback tests; `npm run typecheck`, `npm run lint`, `npm test` (122 tests across 21 files), `npm run build`, and `npm run cap:sync` pass.
 - Browser checked at 390px: no horizontal overflow; Settings and onboarding fit the viewport, both bundled fonts load, System/Light/Dark switch the expected CSS palette, and onboarding closes with Escape. Restored the prior Light setting. Also checked the responsive app at the browser's default desktop width.
 - No new dependencies were added in Phase 7. Native haptics and Android packaging were not device-tested.
+- Release audit branch `release/final-preparation` is based on `5fc27cce` (`Phase 7: polish`); history confirms that commit includes Phase 6 (`9fe8ebb`), the Phase 5 merge (`82c404d`), and the current `master` ancestor (`ea60d61`). No merge or rewrite was needed.
+- Fixed cooldown-form errors that stayed stale after changing the input; Account details now refresh status at reset boundaries and app resume without a full-screen one-second timer; editing retained cooldown history now works for archived accounts and hidden/retired groups.
+- Unified reminder selection: archived accounts, hidden groups, cleared cooldowns and superseded active cooldowns do not create notifications; ties follow the domain's latest-hit/latest-reset ordering. Added service tests for those cases.
+- Corrected the Android Gradle wrapper runner to execute from `android/`, added a guarded release APK task driven by shell environment signing variables, and documented SDK/JDK/ADB, boot restore receiver, exact-alarm fallback and signing setup in `docs/ANDROID.md`.
+- Final release-preparation checks: `npm run typecheck`, `npm run lint`, `npm test` (126 tests across 23 files), `npm run build`, and `npm run cap:sync` pass. Android toolchain is absent, so neither debug nor release APK was generated.
+- Isolated the app smoke test from shared IndexedDB initialization so Vitest's parallel file execution does not race the Home screen's database cleanup; the complete 126-test suite passes.
 
 ## Next
 
-- Phase 7 is the final planned development phase. Before release, install Android Studio, Java 21 and Android SDK Platform 36; run `npm run android:build:debug`, install the APK, and verify notifications, haptics, data persistence and back behavior on a device. Review and merge the feature branch separately when ready.
+- Prompt 2: install Android Studio with SDK Platform 36 and Build Tools, configure JDK 21 and `adb`; configure a private signing key through the four environment variables documented in `docs/ANDROID.md`; then run `npm run android:build:release`, install the APK, and verify onboarding, persistence/backup, notifications (including reboot and exact-alarm fallback), haptics, safe areas and back behavior on a real device. Do not merge into `master` or deploy until release review is complete.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
 - The 390px browser check covered the app shell, Settings and onboarding; a complete visual audit of every screen and an offline PWA CRUD session remain outstanding.
 - Web notifications depend on browser permission and an open CatNap tab; use the calendar export for reminders while the app is closed. A live deployed URL has not been checked; deployment remains pending. PWA service-worker registration is enabled for production builds, not the Vite dev server.
-- This environment has no Android SDK/SDK path, `adb`, system Gradle command or Java command (the Gradle wrapper is included), so an APK and physical-device behavior could not be verified here. Capacitor project generation and web bundle sync are verified separately.
+- This environment has no Android SDK/SDK path, `adb`, system Gradle command or Java command (the Gradle wrapper is included), and no release keystore is configured. No APK or physical-device behavior could be verified; Capacitor project generation and web bundle sync are verified separately.
 - Browser IndexedDB and Android WebView IndexedDB use different origins; users must export/import a JSON backup to move local data between web and Android. Android uninstall or clearing app storage removes the local database.
+- The blueprint and most web UI call the product “CatNap”; the PWA manifest and Android display name use “Purrnap”. I left both names unchanged to avoid overriding the blueprint's explicit naming decision; confirm the intended release display name before store publication.

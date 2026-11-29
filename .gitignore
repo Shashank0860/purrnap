@@ -27,3 +27,6 @@ dist-ssr
 android/local.properties
 *.jks
 *.keystore
+*.p12
+*.pfx
+android/signing.properties

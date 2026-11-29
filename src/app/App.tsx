@@ -12,6 +12,7 @@ import {
   syncSystemBars,
 } from '../services/platform/capacitorRuntime'
 import { notificationScheduler } from '../services/notifications/platformNotificationScheduler'
+import { getScheduledReminders } from '../services/notifications/reminders'
 import { useAppStore } from '../store/appStore'
 import { HomeScreen } from './HomeScreen'
 
@@ -95,15 +96,7 @@ export default function App() {
   useEffect(() => {
     if (!settings || !initialized) return
     const reconcile = () => {
-      const reminders = cooldowns.flatMap((cooldown) => {
-        const account = accounts.find(
-          (item) => item.id === cooldown.accountId && !item.archived,
-        )
-        const group = groups.find((item) => item.id === cooldown.modelGroupId)
-        return account && group
-          ? [{ cooldown, accountName: account.nickname, groupName: group.name }]
-          : []
-      })
+      const reminders = getScheduledReminders(accounts, groups, cooldowns)
       void notificationScheduler.reconcileAll(reminders, settings).catch(() => {
         // A denied permission or temporarily unavailable OS service is recoverable.
       })

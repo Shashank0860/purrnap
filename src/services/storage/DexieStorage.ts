@@ -36,6 +36,8 @@ export class DexieStorage implements StorageService {
         await this.database.open()
         await this.database.transaction(
           'rw',
+          this.database.accounts,
+          this.database.cooldowns,
           this.database.modelGroups,
           this.database.planPresets,
           this.database.settings,
@@ -52,6 +54,24 @@ export class DexieStorage implements StorageService {
                 ...DEFAULT_SETTINGS,
               }
               await this.database.settings.add(settings)
+            } else {
+              const savedSettings = await this.database.settings.get(
+                SETTINGS_RECORD_ID,
+              )
+              if (
+                savedSettings &&
+                (savedSettings.onboardingComplete === undefined ||
+                  savedSettings.haptics === undefined)
+              ) {
+                const hasExistingData =
+                  (await this.database.accounts.count()) > 0 ||
+                  (await this.database.cooldowns.count()) > 0
+                await this.database.settings.update(SETTINGS_RECORD_ID, {
+                  onboardingComplete:
+                    savedSettings.onboardingComplete ?? hasExistingData,
+                  haptics: savedSettings.haptics ?? false,
+                })
+              }
             }
           },
         )
@@ -189,6 +209,8 @@ export class DexieStorage implements StorageService {
         quietHours: row.quietHours,
         theme: row.theme,
         sound: row.sound,
+        onboardingComplete: row.onboardingComplete,
+        haptics: row.haptics,
       }
     })
   }

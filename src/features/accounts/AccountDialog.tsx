@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Clock } from '../../domain/clock'
 import type { Account, Coat, Plan } from '../../domain/types'
 import { SystemClock } from '../../services/clock/SystemClock'
 import { useAndroidBackHandler } from '../../services/platform/androidBackButton'
+import { useDialogAccessibility } from '../../hooks/useDialogAccessibility'
 
 interface AccountDialogProps {
   account?: Account
@@ -45,6 +46,7 @@ export function AccountDialog({
   const [coat, setCoat] = useState<Coat>(account?.coat ?? 'tabby')
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  const dialogRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -58,6 +60,7 @@ export function AccountDialog({
   }, [account, open])
 
   useAndroidBackHandler(onClose, open)
+  useDialogAccessibility(open, dialogRef, onClose)
 
   if (!open) return null
 
@@ -101,7 +104,9 @@ export function AccountDialog({
         aria-labelledby="account-dialog-title"
         aria-modal="true"
         className="max-h-[calc(100dvh-0.5rem)] w-full max-w-lg overflow-y-auto rounded-t-3xl border-[2.5px] border-ink bg-cream p-5 shadow-[4px_4px_0_var(--ink)] sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-3xl sm:p-7"
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <div className="mb-5 flex items-start justify-between gap-3">
           <div>
@@ -138,8 +143,8 @@ export function AccountDialog({
             </span>
             <input
               autoComplete="off"
-              autoFocus
               className="w-full rounded-2xl border-2 border-ink bg-cream px-4 py-3 outline-none focus:ring-2 focus:ring-tabby"
+              data-autofocus
               id="account-nickname"
               maxLength={60}
               onChange={(event) => setNickname(event.target.value)}

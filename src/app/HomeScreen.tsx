@@ -9,6 +9,7 @@ import type { Account, Cooldown } from '../domain/types'
 import type { Clock } from '../domain/clock'
 import { SystemClock } from '../services/clock/SystemClock'
 import { useAppStore } from '../store/appStore'
+import { playActionFeedback } from '../services/feedback/actionFeedback'
 
 const moods = [
   { mood: 'awake', label: 'Awake now', badge: 'bg-mint' },
@@ -43,6 +44,7 @@ export function HomeScreen({
   const updateCooldown = useAppStore((state) => state.updateCooldown)
   const clearCooldown = useAppStore((state) => state.clearCooldown)
   const deleteCooldown = useAppStore((state) => state.deleteCooldown)
+  const settings = useAppStore((state) => state.settings)
 
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingAccount, setEditingAccount] = useState<Account | undefined>()
@@ -103,6 +105,10 @@ export function HomeScreen({
           ),
         ]
         if (wakingIds.length > 0) {
+          void playActionFeedback(
+            settings?.sound ?? false,
+            settings?.haptics ?? false,
+          )
           const wake = cooldowns.find(
             (item) =>
               wakingIds.includes(item.accountId) &&
@@ -136,7 +142,7 @@ export function HomeScreen({
       Math.min(2_147_000_000, Math.max(0, nextResetAt - clock.now())),
     )
     return () => window.clearTimeout(timeout)
-  }, [accounts, cooldowns, groups, clock, now])
+  }, [accounts, cooldowns, groups, clock, now, settings?.haptics, settings?.sound])
 
   useEffect(() => {
     if (!confirmation) return

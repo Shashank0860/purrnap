@@ -15,7 +15,11 @@ const plans: Plan[] = ['free', 'pro', 'ultra']
 const card =
   'rounded-3xl border-[2.5px] border-ink bg-cream p-4 shadow-[3px_3px_0_var(--ink)] sm:p-6'
 
-export function SettingsScreen() {
+export function SettingsScreen({
+  onRequestOnboarding,
+}: {
+  onRequestOnboarding?: () => void
+}) {
   const accounts = useAppStore((s) => s.accounts)
   const cooldowns = useAppStore((s) => s.cooldowns)
   const groups = useAppStore((s) => s.modelGroups)
@@ -206,6 +210,21 @@ export function SettingsScreen() {
           </select>
         </label>
       </section>
+      {onRequestOnboarding && (
+        <section className={card}>
+          <h2 className="font-heading text-2xl">Getting started</h2>
+          <p className="mt-1 text-sm font-semibold text-ink/70">
+            Revisit the short guide to accounts, cooldowns, and local backups.
+          </p>
+          <button
+            className="mt-3 min-h-11 rounded-xl border-2 border-ink bg-tabby px-4 py-2 font-extrabold shadow-[2px_2px_0_var(--ink)]"
+            onClick={onRequestOnboarding}
+            type="button"
+          >
+            Show getting started guide
+          </button>
+        </section>
+      )}
       <section className={card}>
         <h2 className="font-heading text-2xl">Meows</h2>
         <p className="mt-1 text-sm font-semibold text-ink/70">
@@ -312,8 +331,18 @@ export function SettingsScreen() {
             onChange={(e) => change({ sound: e.target.checked })}
             type="checkbox"
           />
-          Gentle action and reminder sounds
+          Gentle sounds for saved actions and Android reminders
         </label>
+        {isAndroidApp() && (
+          <label className="mt-3 flex items-center gap-2 font-bold">
+            <input
+              checked={settings.haptics ?? false}
+              onChange={(e) => change({ haptics: e.target.checked })}
+              type="checkbox"
+            />
+            Light haptics after saved actions and when a cat wakes
+          </label>
+        )}
       </section>
       <section className={card}>
         <div className="flex flex-wrap items-center justify-between gap-3">

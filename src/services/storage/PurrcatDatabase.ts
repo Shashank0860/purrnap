@@ -14,6 +14,8 @@ export const DEFAULT_SETTINGS: Settings = {
   notifyLeadMs: 0,
   theme: 'system',
   sound: false,
+  onboardingComplete: false,
+  haptics: false,
 }
 
 export interface SettingsRecord extends Settings {

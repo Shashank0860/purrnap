@@ -53,7 +53,11 @@ export interface AppState {
 export function createAppStore(storage: StorageService): StoreApi<AppState> {
   return createStore<AppState>()((set, get) => {
     const successFeedback = () => {
-      void playActionFeedback(get().settings?.sound ?? false)
+      const settings = get().settings
+      void playActionFeedback(
+        settings?.sound ?? false,
+        settings?.haptics ?? false,
+      )
     }
 
     return ({
@@ -250,7 +254,6 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
       try {
         await storage.updateSettings(settings)
         set({ settings, error: null })
-        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -265,7 +268,6 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           )
         await storage.saveModelGroups(modelGroups)
         set({ modelGroups, error: null })
-        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -280,7 +282,6 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           )
         await storage.savePlanPresets(planPresets)
         set({ planPresets, error: null })
-        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error

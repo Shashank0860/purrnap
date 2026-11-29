@@ -115,6 +115,7 @@ export function AccountCard({
       <div
         aria-label="Model group status"
         className="mt-4 flex flex-wrap gap-2"
+        role="list"
       >
         {groups
           .filter((group) => !group.hidden)

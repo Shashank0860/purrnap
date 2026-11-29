@@ -47,4 +47,6 @@ export interface Settings {
   quietHours?: { fromMin: number; toMin: number }
   theme: 'system' | 'light' | 'dark'
   sound: boolean
+  onboardingComplete?: boolean
+  haptics?: boolean
 }

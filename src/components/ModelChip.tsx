@@ -11,11 +11,13 @@ export function ModelChip({ name, state }: ModelChipProps) {
   return (
     <span
       className={`inline-flex min-w-0 flex-wrap items-center gap-x-1.5 rounded-full border border-ink px-3 py-1.5 text-xs font-bold ${napping ? 'bg-lavender' : 'bg-mint'}`}
+      role="listitem"
     >
       <span className="break-words">{name}</span>
       <span aria-hidden="true">·</span>
       {napping ? (
         <>
+          <span className="sr-only">Napping. </span>
           <Countdown
             className="font-heading text-sm font-semibold tabular-nums"
             label={`${name} reset countdown`}

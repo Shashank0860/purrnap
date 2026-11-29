@@ -52,7 +52,7 @@ describe('Phase 4 services', () => {
       cooldowns: [cooldown],
       groups: DEFAULT_MODEL_GROUPS,
       presets: DEFAULT_PLAN_PRESETS,
-      settings,
+      settings: { ...settings, onboardingComplete: true, haptics: false },
     })
     expect(() => parseBackup('{"version":99}')).toThrow('unsupported version')
   })

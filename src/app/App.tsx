@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../domain/types'
 import { AccountDetailScreen } from '../features/accounts/AccountDetailScreen'
 import { PwaExperience } from '../features/pwa/PwaExperience'
+import { OnboardingDialog } from '../features/onboarding/OnboardingDialog'
 import { SettingsScreen } from '../features/settings/SettingsScreen'
 import { dispatchAndroidBackButton } from '../services/platform/androidBackButton'
 import {
@@ -19,6 +20,7 @@ type Page = 'cafe' | 'settings' | 'account'
 export default function App() {
   const [page, setPage] = useState<Page>('cafe')
   const [accountId, setAccountId] = useState('')
+  const [onboardingRequested, setOnboardingRequested] = useState(false)
   const pageRef = useRef(page)
   useEffect(() => {
     pageRef.current = page
@@ -28,6 +30,10 @@ export default function App() {
   const isLoading = useAppStore((state) => state.isLoading)
   const error = useAppStore((state) => state.error)
   const settings = useAppStore((state) => state.settings)
+  const onboardingOpen =
+    onboardingRequested ||
+    Boolean(initialized && settings && !settings.onboardingComplete)
+  const updateSettings = useAppStore((state) => state.updateSettings)
   const accounts = useAppStore((state) => state.accounts)
   const cooldowns = useAppStore((state) => state.cooldowns)
   const groups = useAppStore((state) => state.modelGroups)
@@ -105,6 +111,12 @@ export default function App() {
     reconcile()
     return subscribeToAppResume(reconcile)
   }, [accounts, cooldowns, groups, initialized, settings])
+
+  async function finishOnboarding() {
+    if (!settings) throw new Error('Settings are not ready yet.')
+    await updateSettings({ ...settings, onboardingComplete: true })
+    setOnboardingRequested(false)
+  }
 
   if (!initialized) {
     if (error && !isLoading) {
@@ -193,7 +205,7 @@ export default function App() {
         <HomeScreen onOpenAccount={openAccount} />
       ) : page === 'settings' ? (
         <main className="mx-auto max-w-5xl px-4 py-6 sm:px-8 sm:py-9">
-          <SettingsScreen />
+          <SettingsScreen onRequestOnboarding={() => setOnboardingRequested(true)} />
         </main>
       ) : (
         <AccountDetailScreen
@@ -201,6 +213,7 @@ export default function App() {
           onBack={() => setPage('cafe')}
         />
       )}
+      <OnboardingDialog open={onboardingOpen} onFinish={finishOnboarding} />
     </div>
   )
 }

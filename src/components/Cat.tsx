@@ -57,23 +57,22 @@ export function Cat({ state, coat, plan }: CatProps) {
       viewBox="0 0 160 170"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path
-        className={
-          motionClass === 'cat-tail-wag' ? 'cat-tail cat-tail-wag' : 'cat-tail'
-        }
-        d="M108 128c25 5 33 22 26 31-5 7-15 5-18-2"
-        fill="none"
-        stroke="var(--ink)"
-        strokeLinecap="round"
-        strokeWidth="9"
-      />
-      <path
-        d="M118 130c19 5 23 16 17 23-3 3-8 3-11-1"
-        fill="none"
-        stroke={colors.base}
-        strokeLinecap="round"
-        strokeWidth="5"
-      />
+      <g className={motionClass === 'cat-tail-wag' ? 'cat-tail-wag' : undefined}>
+        <path
+          d="M108 128c25 5 33 22 26 31-5 7-15 5-18-2"
+          fill="none"
+          stroke="var(--ink)"
+          strokeLinecap="round"
+          strokeWidth="9"
+        />
+        <path
+          d="M118 130c19 5 23 16 17 23-3 3-8 3-11-1"
+          fill="none"
+          stroke={colors.base}
+          strokeLinecap="round"
+          strokeWidth="5"
+        />
+      </g>
       <ellipse cx="80" cy="128" rx="38" ry="25" fill="var(--ink)" />
       <ellipse cx="80" cy="126" rx="34" ry="22" fill={colors.base} />
       {coat === 'tabby' && (
@@ -124,24 +123,39 @@ export function Cat({ state, coat, plan }: CatProps) {
       )}
 
       {state === 'awake' && (
-        <g fill="#2b2118">
+        <g
+          className={reducedMotion ? undefined : 'cat-blink'}
+          fill="var(--ink)"
+        >
           <ellipse cx="66" cy="68" rx="4" ry="6" />
           <ellipse cx="94" cy="68" rx="4" ry="6" />
         </g>
       )}
       {state === 'half-awake' && (
-        <g fill="none" stroke="#2b2118" strokeLinecap="round" strokeWidth="4">
+        <g
+          className={reducedMotion ? undefined : 'cat-blink'}
+          fill="none"
+          stroke="var(--ink)"
+          strokeLinecap="round"
+          strokeWidth="4"
+        >
           <path d="M60 69q6 10 12 0" />
           <path d="M87 70q7-7 14 0" />
         </g>
       )}
       {state === 'napping' && (
-        <g fill="none" stroke="#2b2118" strokeLinecap="round" strokeWidth="4">
+        <g fill="none" stroke="var(--ink)" strokeLinecap="round" strokeWidth="4">
           <path d="m60 68 12 5m0-5-12 5m28-5 12 5m0-5-12 5" />
         </g>
       )}
       {state === 'just-woke' && (
-        <g fill="none" stroke="#2b2118" strokeLinecap="round" strokeWidth="4">
+        <g
+          className={reducedMotion ? undefined : 'cat-blink'}
+          fill="none"
+          stroke="var(--ink)"
+          strokeLinecap="round"
+          strokeWidth="4"
+        >
           <path d="M60 69q6-7 12 0m16 0q6-7 12 0" />
         </g>
       )}

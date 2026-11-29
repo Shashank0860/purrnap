@@ -119,8 +119,9 @@ describe('DexieStorage', () => {
     })
     await legacy.table('settings').put({
       id: 'default',
-      ...DEFAULT_SETTINGS,
+      notifyLeadMs: 0,
       theme: 'dark',
+      sound: false,
     })
     legacy.close()
 
@@ -129,6 +130,8 @@ describe('DexieStorage', () => {
     expect(await upgraded.getAccountById(account.id)).toEqual(account)
     expect((await upgraded.getModelGroups())[0].name).toBe('My Gemini group')
     expect((await upgraded.getSettings()).theme).toBe('dark')
+    expect((await upgraded.getSettings()).onboardingComplete).toBe(true)
+    expect((await upgraded.getSettings()).haptics).toBe(false)
     expect(upgraded.database.cooldowns).toBeDefined()
     await upgraded.createCooldowns([cooldown])
     expect(await upgraded.getAllCooldowns()).toEqual([cooldown])

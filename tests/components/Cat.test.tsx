@@ -57,6 +57,19 @@ describe('Cat', () => {
     ).not.toBeNull()
   })
 
+  it('animates awake and half-awake states gently', () => {
+    const awake = render(<Cat state="awake" coat="tabby" plan="free" />)
+    expect(awake.container.querySelector('.cat-tail-wag')).not.toBeNull()
+    expect(awake.container.querySelector('.cat-blink')).not.toBeNull()
+    awake.unmount()
+
+    const halfAwake = render(
+      <Cat state="half-awake" coat="tabby" plan="free" />,
+    )
+    expect(halfAwake.container.querySelector('.cat-tilt-ear')).not.toBeNull()
+    expect(halfAwake.container.querySelector('.cat-blink')).not.toBeNull()
+  })
+
   it('disables animated classes when reduced motion is preferred', async () => {
     vi.stubGlobal(
       'matchMedia',
@@ -78,5 +91,6 @@ describe('Cat', () => {
       expect(cat).toHaveAttribute('data-reduced-motion', 'true'),
     )
     expect(cat).not.toHaveClass('cat-breathe')
+    expect(cat.querySelector('.cat-blink')).toBeNull()
   })
 })

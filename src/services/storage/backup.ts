@@ -108,6 +108,9 @@ export function parseBackup(
     settings.notifyLeadMs < 0 ||
     !['system', 'light', 'dark'].includes(settings.theme) ||
     typeof settings.sound !== 'boolean' ||
+    (settings.onboardingComplete !== undefined &&
+      typeof settings.onboardingComplete !== 'boolean') ||
+    (settings.haptics !== undefined && typeof settings.haptics !== 'boolean') ||
     (settings.quietHours !== undefined &&
       (!settings.quietHours ||
         typeof settings.quietHours !== 'object' ||
@@ -124,6 +127,10 @@ export function parseBackup(
     cooldowns: backup.cooldowns,
     groups: backup.groups,
     presets: backup.presets,
-    settings,
+    settings: {
+      ...settings,
+      onboardingComplete: settings.onboardingComplete ?? true,
+      haptics: settings.haptics ?? false,
+    },
   }
 }

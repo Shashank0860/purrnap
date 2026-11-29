@@ -9,7 +9,7 @@
 | 4     | Meow (web)      | Done                            |
 | 5     | Home sweet home | Implemented; deployment pending |
 | 6     | Real meow       | Implemented; Android SDK/APK and device verification pending |
-| 7     | Polish          | Not started                     |
+| 7     | Polish          | Done                            |
 
 ## Done
 
@@ -45,16 +45,23 @@
 - Added native calendar/share actions, local JSON backup export sharing, optional action sound/light haptics, Android build scripts, platform-specific tests and `docs/ANDROID.md`.
 - Final TypeScript and lint checks pass; all 116 tests pass across 19 files; the GitHub Pages web build and Capacitor-mode build both pass. `npm run cap:sync` copies all assets and seven Capacitor plugins into the generated Android project.
 - Attempted `npm run android:build:debug`; it stopped before Gradle because neither `ANDROID_HOME` nor `ANDROID_SDK_ROOT` is set to an Android SDK. No APK was generated and no physical device was available for testing.
+- Added a short, three-step first-launch guide, with Skip/Continue/Start actions, local completion persistence, legacy-install migration, and a Settings entry to revisit it.
+- Added reusable modal keyboard handling for initial focus, Tab trapping, Escape, and focus restoration to the onboarding, account, and cooldown dialogs.
+- Refined Cat motion with gentle blinking, tail movement, ear twitching, breathing, floating sleep marks, and a one-shot wake bounce; reduced-motion mode removes the movement while retaining each state illustration.
+- Completed optional action feedback with a short original synthesized Web Audio chime, duplicate/overlap protection, graceful audio fallback, optional Android-only light haptics, and a wake-up confirmation; startup remains silent.
+- Refined visible focus and touch targets, modal semantics, model-list/status labeling, and small feedback transitions while retaining the existing token-based visual design.
+- Added onboarding, legacy settings migration, Cat motion and feedback tests; `npm run typecheck`, `npm run lint`, `npm test` (122 tests across 21 files), `npm run build`, and `npm run cap:sync` pass.
+- Browser checked at 390px: no horizontal overflow; Settings and onboarding fit the viewport, both bundled fonts load, System/Light/Dark switch the expected CSS palette, and onboarding closes with Escape. Restored the prior Light setting. Also checked the responsive app at the browser's default desktop width.
+- No new dependencies were added in Phase 7. Native haptics and Android packaging were not device-tested.
 
 ## Next
 
-- Install Android Studio, Java 21 and Android SDK Platform 36; run `npm run android:build:debug`, install the APK, and verify notifications, data persistence and back behavior on a device. Then proceed to Phase 7.
+- Phase 7 is the final planned development phase. Before release, install Android Studio, Java 21 and Android SDK Platform 36; run `npm run android:build:debug`, install the APK, and verify notifications, haptics, data persistence and back behavior on a device. Review and merge the feature branch separately when ready.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
-- A browser-based Phase 3 visual audit, including the 390px viewport, was not completed; responsive styling and behavior are covered in source/tests but not visually certified here.
-- Web notifications depend on browser permission and an open CatNap tab; use the calendar export for reminders while the app is closed. No 390px browser visual audit was performed for Phase 4.
-- Phase 5's production manifest and worker build successfully, and unit tests cover install, offline-state and update UI. A browser-level install/offline CRUD session and a live deployment URL have not been verified yet; deployment remains pending. PWA service-worker registration is enabled for production builds, not the Vite dev server.
+- The 390px browser check covered the app shell, Settings and onboarding; a complete visual audit of every screen and an offline PWA CRUD session remain outstanding.
+- Web notifications depend on browser permission and an open CatNap tab; use the calendar export for reminders while the app is closed. A live deployed URL has not been checked; deployment remains pending. PWA service-worker registration is enabled for production builds, not the Vite dev server.
 - This environment has no Android SDK/SDK path, `adb`, system Gradle command or Java command (the Gradle wrapper is included), so an APK and physical-device behavior could not be verified here. Capacitor project generation and web bundle sync are verified separately.
 - Browser IndexedDB and Android WebView IndexedDB use different origins; users must export/import a JSON backup to move local data between web and Android. Android uninstall or clearing app storage removes the local database.

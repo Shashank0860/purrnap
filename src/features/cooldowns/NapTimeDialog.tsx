@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { buildCooldown, type CooldownInput } from '../../domain/resetCalc'
 import { parseDuration } from '../../domain/duration'
@@ -13,6 +13,7 @@ import type { Clock } from '../../domain/clock'
 import { SystemClock } from '../../services/clock/SystemClock'
 import { Countdown } from '../../components/Countdown'
 import { useAndroidBackHandler } from '../../services/platform/androidBackButton'
+import { useDialogAccessibility } from '../../hooks/useDialogAccessibility'
 
 type Mode = 'countdown' | 'exact' | 'estimate'
 type EarlierHit = 'now' | '10m' | '30m' | '1h'
@@ -93,6 +94,7 @@ export function NapTimeDialog({
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const dialogRef = useRef<HTMLElement>(null)
   const [now, setNow] = useState(() => clock.now())
 
   useEffect(() => {
@@ -257,6 +259,7 @@ export function NapTimeDialog({
   }
 
   useAndroidBackHandler(onClose, open)
+  useDialogAccessibility(open, dialogRef, onClose)
 
   if (!open) return null
 
@@ -266,7 +269,9 @@ export function NapTimeDialog({
         aria-labelledby="nap-time-title"
         aria-modal="true"
         className="max-h-[calc(100dvh-0.5rem)] w-full max-w-xl overflow-y-auto rounded-t-3xl border-[2.5px] border-ink bg-cream p-5 shadow-[4px_4px_0_var(--ink)] sm:max-h-[calc(100dvh-2.5rem)] sm:rounded-3xl sm:p-7"
+        ref={dialogRef}
         role="dialog"
+        tabIndex={-1}
       >
         <header className="mb-5 flex items-start justify-between gap-3">
           <div>
@@ -479,7 +484,6 @@ export function NapTimeDialog({
           {inputResult.error && (
             <p
               className="rounded-xl border-2 border-hiss bg-hiss/15 p-3 text-sm font-bold"
-              role="status"
             >
               {errorCopy(inputResult.error)}
             </p>

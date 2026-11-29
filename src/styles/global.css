@@ -49,6 +49,36 @@ select {
 button {
   color: inherit;
 }
+
+button:not(:disabled),
+summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: translate(1px, 1px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
 ::selection {
   background: var(--tabby);
   color: #2b2118;
@@ -62,17 +92,22 @@ button {
   overflow: visible;
 }
 
-.cat-tail-wag .cat-tail,
-.cat-tail.cat-tail-wag {
+.cat-tail-wag {
   transform-box: fill-box;
   transform-origin: 85% 80%;
-  animation: cat-tail-wag 1.6s ease-in-out infinite;
+  animation: cat-tail-wag 4.8s ease-in-out infinite;
+}
+
+.cat-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: cat-blink 5.4s linear infinite;
 }
 
 .cat-breathe {
   transform-box: fill-box;
   transform-origin: 50% 78%;
-  animation: cat-breathe 3.6s ease-in-out infinite;
+  animation: cat-breathe 4.4s ease-in-out infinite;
 }
 
 .cat-wake-bounce {
@@ -82,11 +117,11 @@ button {
 .cat-tilt-ear {
   transform-box: fill-box;
   transform-origin: 52% 85%;
-  animation: cat-ear-twitch 2.8s ease-in-out infinite;
+  animation: cat-ear-twitch 4.6s ease-in-out infinite;
 }
 
 .cat-z-float {
-  animation: cat-z-float 2.4s ease-in-out infinite;
+  animation: cat-z-float 3.2s ease-in-out infinite;
 }
 
 .cat-crown-pop {
@@ -98,10 +133,21 @@ button {
 @keyframes cat-tail-wag {
   0%,
   100% {
-    transform: rotate(-8deg);
+    transform: rotate(-4deg);
   }
   50% {
-    transform: rotate(10deg);
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes cat-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.08);
   }
 }
 
@@ -111,16 +157,16 @@ button {
     transform: scale(1);
   }
   50% {
-    transform: scale(1.025, 0.985);
+    transform: scale(1.015, 0.99);
   }
 }
 
 @keyframes cat-wake-bounce {
   0% {
-    transform: translateY(4px) scale(0.98);
+    transform: translateY(2px) scale(0.99);
   }
   55% {
-    transform: translateY(-5px) scale(1.02);
+    transform: translateY(-3px) scale(1.01);
   }
   100% {
     transform: translateY(0) scale(1);
@@ -134,18 +180,18 @@ button {
     transform: rotate(0);
   }
   94% {
-    transform: rotate(-5deg);
+    transform: rotate(-3deg);
   }
 }
 
 @keyframes cat-z-float {
   0%,
   100% {
-    transform: translateY(3px);
+    transform: translateY(2px);
     opacity: 0.75;
   }
   50% {
-    transform: translateY(-4px);
+    transform: translateY(-2px);
     opacity: 1;
   }
 }

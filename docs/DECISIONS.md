@@ -62,3 +62,11 @@
 - 2026-11-29 — Retained cache export files after opening the Android share sheet because a receiving app may read the URI only after the user selects it; stable per-record/backup names allow later exports to overwrite them and the OS may clean cache contents.
 - 2026-11-29 — Android APK builds use the checked-in Gradle wrapper and a small Node script that first verifies Android SDK configuration; generated build outputs, SDK paths and signing files remain ignored.
 - 2026-11-29 — Native APK/device verification is recorded as pending because this environment has no Java or Android SDK; project generation, Capacitor sync and web-level automated checks are the available local verification boundary.
+- 2026-11-29 — Stored onboarding completion in the existing settings record; existing installations with accounts or cooldowns migrate to complete, while fresh installations see the guide once, and Settings can reopen it.
+- 2026-11-29 — Treat older imported backups without onboarding or haptics fields as onboarding-complete and haptics-off; this preserves existing users' flow and keeps optional feedback disabled by default.
+- 2026-11-29 — Added a separate haptics preference, default off, and call Capacitor light impact only on Android after saved actions or a reset; browser vibration is never used.
+- 2026-11-29 — Synthesized the optional short action chime with Web Audio instead of bundling a recording; this avoids an audio asset, stays small, and can fail harmlessly when browser audio is unavailable.
+- 2026-11-29 — Centralized modal focus placement, Tab trapping, Escape handling, and focus restoration in a shared hook so onboarding and existing dialogs behave consistently by keyboard.
+- 2026-11-29 — Kept state-specific SVG illustrations visible with reduced motion while disabling animated classes; the visual state remains understandable without movement.
+- 2026-11-29 — Kept Phase 7 on `feature/phase-7-polish` and did not add packages; the existing PWA and Capacitor architecture remains the cross-platform implementation.
+- 2026-11-29 — Recorded Android verification as sync-only because Java, `adb`, and Android SDK environment paths are unavailable; no APK or hardware behavior is claimed as tested.

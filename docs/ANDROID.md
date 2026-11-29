@@ -108,9 +108,33 @@ the existing PWA and GitHub Pages base path.
 
 ## Release preparation status
 
-This environment did not have `JAVA_HOME`, `ANDROID_HOME`, `ANDROID_SDK_ROOT`,
-`java`, `adb` or a local Android SDK installed. `npm run cap:sync` can still
-prepare the Android assets, but no APK or physical-device behavior is claimed as
-verified. Before building, install Android Studio with SDK Platform 36 and Build
-Tools, configure JDK 21, and make SDK Platform Tools available so `adb` is on
-`PATH`. For a signed release build, provide the four signing variables above.
+Checked on 2026-11-29 at release-preparation commit
+`2b6d6c69cfa5f51632dbbf180711e2ae87d163f0`. The Android SDK exists at
+`C:\Users\pc\AppData\Local\Android\Sdk`; installed components include Build
+Tools 36.0.0, Platform Tools 37.0.3, and SDK Platform 37.0. The project compiles
+against SDK 36, which is not installed. `JAVA_HOME`, `ANDROID_HOME` and
+`ANDROID_SDK_ROOT` were unset initially; setting them for the build process made
+the SDK and `adb` available. ADB reported the authorized device
+`3083165516000BY` with status `device`.
+
+The only discovered JDK is Android Studio's bundled Java 25.0.4.1. The project
+pins Gradle 8.14.3 and Android Gradle Plugin 8.13.0. Gradle 8.14.x does not
+officially support running on Java 25; use JDK 21 (or another JDK supported by
+the pinned Gradle) rather than upgrading build dependencies just to match Java
+25.
+
+`npm run typecheck`, `npm run lint`, `npm test` (126 tests), `npm run build`,
+and `npm run cap:sync` passed. Capacitor copied the production bundle and all
+seven plugins into the Android project. `npm run android:build:debug` then
+stopped before Gradle configuration because the wrapper could not download
+`gradle-8.14.3-all.zip` from `services.gradle.org` (10-second connection
+timeout); a separate request to the official `downloads.gradle.org` host also
+timed out. No Gradle distribution was cached, so no APK was produced. The
+installed app package was absent from the phone; no installation, launch, or
+device behavior is claimed as verified.
+
+To resume: restore access to the official Gradle distribution host, install SDK
+Platform 36, and configure a compatible JDK (JDK 21 is the documented setup).
+Then rerun the debug build, inspect the APK, and install/test it before preparing
+a signed release. No release keystore is configured; provide the four private
+signing variables above only after debug device testing succeeds.

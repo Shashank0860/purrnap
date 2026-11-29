@@ -77,3 +77,4 @@
 - 2026-11-29 — Run the Gradle wrapper with `android/` as its working directory; the wrapper resolves its distribution independently, but Gradle needs the Android project directory for settings and tasks.
 - 2026-11-29 — Retained the existing app ID `com.purrnap.app` and both existing visible names during release prep; the blueprint and web shell say CatNap while Android/PWA metadata says Purrnap, so settle display branding before store publication without changing the blueprint.
 - 2026-11-29 — Seeded the smoke test's app-store state in memory instead of opening the shared IndexedDB database; parallel test files can then clear storage without racing app initialization.
+- 2026-11-29 — Kept the pinned Gradle 8.14.3 and Android Gradle Plugin 8.13.0 unchanged after finding only Java 25 installed; use a compatible JDK (documented JDK 21) rather than changing project build dependencies, especially while the official Gradle distribution host is unreachable.

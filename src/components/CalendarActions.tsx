@@ -1,5 +1,10 @@
 import type { Cooldown } from '../domain/types'
-import { googleCalendarUrl, makeIcs } from '../services/calendar/calendarExport'
+import { googleCalendarUrl } from '../services/calendar/calendarExport'
+import {
+  exportCooldownCalendarFile,
+  openGoogleCalendar,
+} from '../services/calendar/calendarActions'
+import { isNativeApp } from '../services/platform/capacitorRuntime'
 
 export function CalendarActions({
   cooldown,
@@ -11,30 +16,32 @@ export function CalendarActions({
   groupName: string
 }) {
   const title = `${accountName} woke up — ${groupName}`
-  const description = `${groupName} is ready on ${accountName}. CatNap reminder.`
-  function downloadIcs() {
-    const blob = new Blob([makeIcs(cooldown, title, description)], {
-      type: 'text/calendar;charset=utf-8',
-    })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `catnap-${cooldown.id}.ics`
-    anchor.click()
-    URL.revokeObjectURL(url)
-  }
+  const description = `${groupName} is ready on ${accountName}. Purrnap reminder.`
+  const calendarUrl = googleCalendarUrl(cooldown, title, description)
+
   return (
     <span className="flex flex-wrap gap-2">
       <button
         className="rounded-lg border border-ink px-2 py-1 font-bold"
-        onClick={downloadIcs}
+        onClick={() =>
+          void exportCooldownCalendarFile(cooldown, accountName, groupName).catch(
+            () => undefined,
+          )
+        }
         type="button"
       >
         .ics
       </button>
       <a
         className="rounded-lg border border-ink px-2 py-1 font-bold"
-        href={googleCalendarUrl(cooldown, title, description)}
+        href={calendarUrl}
+        onClick={(event) => {
+          if (!isNativeApp()) return
+          event.preventDefault()
+          void openGoogleCalendar(cooldown, accountName, groupName).catch(
+            () => undefined,
+          )
+        }}
         rel="noreferrer"
         target="_blank"
       >

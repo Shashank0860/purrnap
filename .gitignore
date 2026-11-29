@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Android local SDK configuration and signing credentials
+android/local.properties
+*.jks
+*.keystore

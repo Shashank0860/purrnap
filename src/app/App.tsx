@@ -1,17 +1,28 @@
-import { useEffect, useState } from 'react'
-import { HomeScreen } from './HomeScreen'
-import { useAppStore } from '../store/appStore'
-import { SettingsScreen } from '../features/settings/SettingsScreen'
-import { AccountDetailScreen } from '../features/accounts/AccountDetailScreen'
+import { App as NativeApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
+import { useEffect, useRef, useState } from 'react'
 import type { Account } from '../domain/types'
-import { webNotificationScheduler } from '../services/notifications/WebNotificationScheduler'
+import { AccountDetailScreen } from '../features/accounts/AccountDetailScreen'
 import { PwaExperience } from '../features/pwa/PwaExperience'
+import { SettingsScreen } from '../features/settings/SettingsScreen'
+import { dispatchAndroidBackButton } from '../services/platform/androidBackButton'
+import {
+  subscribeToAppResume,
+  syncSystemBars,
+} from '../services/platform/capacitorRuntime'
+import { notificationScheduler } from '../services/notifications/platformNotificationScheduler'
+import { useAppStore } from '../store/appStore'
+import { HomeScreen } from './HomeScreen'
 
 type Page = 'cafe' | 'settings' | 'account'
 
 export default function App() {
   const [page, setPage] = useState<Page>('cafe')
   const [accountId, setAccountId] = useState('')
+  const pageRef = useRef(page)
+  useEffect(() => {
+    pageRef.current = page
+  }, [page])
   const initialize = useAppStore((state) => state.initialize)
   const initialized = useAppStore((state) => state.initialized)
   const isLoading = useAppStore((state) => state.isLoading)
@@ -31,25 +42,49 @@ export default function App() {
       'meta[name="theme-color"]',
     )
     const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)')
-    const applyThemeColor = () => {
-      if (!themeColor) return
-      themeColor.content =
-        settings.theme === 'dark' ||
-        (settings.theme === 'system' && (systemDark?.matches ?? false))
-          ? '#1F1B2E'
-          : '#FFF6E9'
+    const applyTheme = () => {
+      if (themeColor) {
+        themeColor.content =
+          settings.theme === 'dark' ||
+          (settings.theme === 'system' && (systemDark?.matches ?? false))
+            ? '#1F1B2E'
+            : '#FFF6E9'
+      }
+      void syncSystemBars(settings.theme).catch(() => undefined)
     }
     if (settings.theme === 'system') {
       document.documentElement.removeAttribute('data-theme')
     } else {
       document.documentElement.dataset.theme = settings.theme
     }
-    applyThemeColor()
+    applyTheme()
     if (settings.theme === 'system') {
-      systemDark?.addEventListener('change', applyThemeColor)
-      return () => systemDark?.removeEventListener('change', applyThemeColor)
+      systemDark?.addEventListener('change', applyTheme)
+      return () => systemDark?.removeEventListener('change', applyTheme)
     }
   }, [settings])
+
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== 'android') return
+    let active = true
+    let remove: (() => void) | undefined
+    void NativeApp.addListener('backButton', ({ canGoBack }) => {
+      if (dispatchAndroidBackButton()) return
+      if (pageRef.current !== 'cafe') {
+        setPage('cafe')
+        return
+      }
+      if (canGoBack) window.history.back()
+      else void NativeApp.minimizeApp()
+    }).then((listener) => {
+      if (active) remove = () => void listener.remove()
+      else void listener.remove()
+    })
+    return () => {
+      active = false
+      remove?.()
+    }
+  }, [])
 
   useEffect(() => {
     if (!settings || !initialized) return
@@ -63,15 +98,12 @@ export default function App() {
           ? [{ cooldown, accountName: account.nickname, groupName: group.name }]
           : []
       })
-      webNotificationScheduler.reconcileAll(reminders, settings)
+      void notificationScheduler.reconcileAll(reminders, settings).catch(() => {
+        // A denied permission or temporarily unavailable OS service is recoverable.
+      })
     }
     reconcile()
-    window.addEventListener('focus', reconcile)
-    document.addEventListener('visibilitychange', reconcile)
-    return () => {
-      window.removeEventListener('focus', reconcile)
-      document.removeEventListener('visibilitychange', reconcile)
-    }
+    return subscribeToAppResume(reconcile)
   }, [accounts, cooldowns, groups, initialized, settings])
 
   if (!initialized) {

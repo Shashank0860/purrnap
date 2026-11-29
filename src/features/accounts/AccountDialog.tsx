@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Clock } from '../../domain/clock'
 import type { Account, Coat, Plan } from '../../domain/types'
 import { SystemClock } from '../../services/clock/SystemClock'
+import { useAndroidBackHandler } from '../../services/platform/androidBackButton'
 
 interface AccountDialogProps {
   account?: Account
@@ -55,6 +56,8 @@ export function AccountDialog({
     setCoat(account?.coat ?? 'tabby')
     setError(null)
   }, [account, open])
+
+  useAndroidBackHandler(onClose, open)
 
   if (!open) return null
 

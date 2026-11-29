@@ -1,4 +1,5 @@
 /// <reference types="vite-plugin-pwa/client" />
+import { Capacitor } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
@@ -95,6 +96,8 @@ export function PwaExperience() {
       setInstallError('The browser could not open its install prompt.')
     }
   }
+
+  if (Capacitor.isNativePlatform()) return null
 
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent)
   const showInstructions = !installed && !installPrompt && !dismissed

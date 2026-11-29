@@ -14,6 +14,7 @@ import {
   type StorageService,
 } from '../services/storage/StorageService'
 import { dexieStorage } from '../services/storage/DexieStorage'
+import { playActionFeedback } from '../services/feedback/actionFeedback'
 
 export interface AppState {
   accounts: Account[]
@@ -50,7 +51,12 @@ export interface AppState {
 }
 
 export function createAppStore(storage: StorageService): StoreApi<AppState> {
-  return createStore<AppState>()((set, get) => ({
+  return createStore<AppState>()((set, get) => {
+    const successFeedback = () => {
+      void playActionFeedback(get().settings?.sound ?? false)
+    }
+
+    return ({
     accounts: [],
     cooldowns: [],
     modelGroups: [],
@@ -111,6 +117,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           accounts: [...state.accounts, account],
           error: null,
         }))
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -131,6 +138,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           ),
           error: null,
         }))
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -172,6 +180,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           ),
           error: null,
         }))
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -185,6 +194,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           cooldowns: [...state.cooldowns, ...cooldowns],
           error: null,
         }))
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -205,6 +215,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           ),
           error: null,
         }))
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -228,6 +239,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           cooldowns: state.cooldowns.filter((item) => item.id !== id),
           error: null,
         }))
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -238,6 +250,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
       try {
         await storage.updateSettings(settings)
         set({ settings, error: null })
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -252,6 +265,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           )
         await storage.saveModelGroups(modelGroups)
         set({ modelGroups, error: null })
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -266,6 +280,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           )
         await storage.savePlanPresets(planPresets)
         set({ planPresets, error: null })
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -287,6 +302,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           settings: data.settings,
           error: null,
         })
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -311,6 +327,7 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
           settings,
           error: null,
         })
+        successFeedback()
       } catch (error) {
         set({ error: errorMessage(error) })
         throw error
@@ -318,7 +335,8 @@ export function createAppStore(storage: StorageService): StoreApi<AppState> {
     },
 
     clearError: () => set({ error: null }),
-  }))
+    })
+  })
 }
 
 export const appStore = createAppStore(dexieStorage)

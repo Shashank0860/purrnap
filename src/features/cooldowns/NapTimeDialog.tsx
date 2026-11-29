@@ -12,6 +12,7 @@ import type {
 import type { Clock } from '../../domain/clock'
 import { SystemClock } from '../../services/clock/SystemClock'
 import { Countdown } from '../../components/Countdown'
+import { useAndroidBackHandler } from '../../services/platform/androidBackButton'
 
 type Mode = 'countdown' | 'exact' | 'estimate'
 type EarlierHit = 'now' | '10m' | '30m' | '1h'
@@ -254,6 +255,8 @@ export function NapTimeDialog({
       setSaving(false)
     }
   }
+
+  useAndroidBackHandler(onClose, open)
 
   if (!open) return null
 

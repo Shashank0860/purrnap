@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <title>CatNap</title>
+  <g transform="translate(25.6 25.6) scale(.9)">
+  <path d="m140 180-24-92c-3-13 11-23 22-15l73 54a155 155 0 0 1 90 0l73-54c11-8 25 2 22 15l-24 92c29 27 45 65 45 106 0 76-69 139-161 139s-161-63-161-139c0-41 16-79 45-106Z" fill="#FFA94D" stroke="#F6EDE0" stroke-width="13" stroke-linejoin="round"/>
+  <path d="m143 112 12 49 35-24Zm226 0-12 49-35-24Z" fill="#FF8FA3" stroke="#F6EDE0" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M185 248q18-21 37 0m68 0q18-21 37 0" fill="none" stroke="#F6EDE0" stroke-width="13" stroke-linecap="round"/>
+  <path d="M213 282q-21-10-36 5 12 23 37 13m85-18q21-10 36 5-12 23-37 13" fill="#1F1B2E" stroke="#F6EDE0" stroke-width="8" stroke-linejoin="round"/>
+  <path d="m246 284 10-8 10 8-10 10Z" fill="#FF8FA3" stroke="#F6EDE0" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M256 294v10m0 0q-12 12-24 0m24 0q12 12 24 0M197 289l-53-9m54 20-51 8m168-19 53-9m-54 20 51 8" fill="none" stroke="#F6EDE0" stroke-width="7" stroke-linecap="round"/>
+  <path d="M141 206q22-23 45-34m185 34q-22-23-45-34" fill="none" stroke="#F6EDE0" stroke-width="8" stroke-linecap="round" opacity=".45"/>
+  </g>
+</svg>

@@ -1,21 +1,19 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ModelGroup, Plan, Settings } from '../../domain/types'
 import { makeBackup, parseBackup } from '../../services/storage/backup'
-import { webNotificationScheduler } from '../../services/notifications/WebNotificationScheduler'
+import { exportBackupFile } from '../../services/storage/backupActions'
+import type { PermissionState } from '../../services/notifications/NotificationScheduler'
+import { notificationScheduler } from '../../services/notifications/platformNotificationScheduler'
+import {
+  isAndroidApp,
+  isNativeApp,
+  subscribeToAppResume,
+} from '../../services/platform/capacitorRuntime'
 import { useAppStore } from '../../store/appStore'
 
 const plans: Plan[] = ['free', 'pro', 'ultra']
 const card =
   'rounded-3xl border-[2.5px] border-ink bg-cream p-4 shadow-[3px_3px_0_var(--ink)] sm:p-6'
-
-function download(filename: string, content: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(url)
-}
 
 export function SettingsScreen() {
   const accounts = useAppStore((s) => s.accounts)
@@ -30,10 +28,41 @@ export function SettingsScreen() {
   const reset = useAppStore((s) => s.resetData)
   const file = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
-  const [permission, setPermission] = useState(() =>
-    webNotificationScheduler.getPermissionState(),
-  )
+  const [permission, setPermission] = useState<PermissionState>('default')
+  const [exactAlarm, setExactAlarm] = useState<PermissionState>('unsupported')
+
+  useEffect(() => {
+    let active = true
+    const refreshPermissions = () => {
+      void Promise.all([
+        notificationScheduler.getPermissionState(),
+        notificationScheduler.getExactAlarmState(),
+      ]).then(([display, exact]) => {
+        if (active) {
+          setPermission(display)
+          setExactAlarm(exact)
+        }
+      })
+    }
+    refreshPermissions()
+    const unsubscribe = subscribeToAppResume(refreshPermissions)
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [])
+
   if (!settings) return null
+
+  const reminders = cooldowns.flatMap((cooldown) => {
+    const account = accounts.find(
+      (item) => item.id === cooldown.accountId && !item.archived,
+    )
+    const group = groups.find((item) => item.id === cooldown.modelGroupId)
+    return account && group
+      ? [{ cooldown, accountName: account.nickname, groupName: group.name }]
+      : []
+  })
   const change = (patch: Partial<Settings>) =>
     void updateSettings({ ...settings, ...patch })
       .then(() => setMessage('Settings saved.'))
@@ -47,29 +76,57 @@ export function SettingsScreen() {
     return h * 60 + m
   }
   const requestNotifications = async () => {
-    const state = await webNotificationScheduler.requestPermission()
-    setPermission(state)
-    if (state === 'granted') {
-      const reminders = cooldowns.flatMap((cooldown) => {
-        const account = accounts.find(
-          (item) => item.id === cooldown.accountId && !item.archived,
+    try {
+      const state = await notificationScheduler.requestPermission()
+      setPermission(state)
+      if (state === 'granted') {
+        await notificationScheduler.reconcileAll(reminders, settings)
+        setMessage(
+          isNativeApp()
+            ? 'Notifications allowed. Active reset reminders are scheduled on this device.'
+            : 'Notifications allowed. Reminders run while this tab is open.',
         )
-        const group = groups.find((item) => item.id === cooldown.modelGroupId)
-        return account && group
-          ? [{ cooldown, accountName: account.nickname, groupName: group.name }]
-          : []
-      })
-      webNotificationScheduler.reconcileAll(reminders, settings)
+      } else {
+        setMessage(
+          state === 'unsupported'
+            ? 'This device does not support local notifications.'
+            : 'Notifications are not allowed. Change this in your device settings.',
+        )
+      }
+    } catch (error) {
       setMessage(
-        'Notifications allowed. Active cooldown reminders are scheduled while this tab is open.',
+        error instanceof Error ? error.message : 'Could not request notifications.',
       )
-    } else
-      setMessage(
-        state === 'unsupported'
-          ? 'This browser does not support notifications.'
-          : 'Notifications are not allowed. Change this in your browser site settings.',
-      )
+    }
   }
+  const requestExactAlarms = async () => {
+    try {
+      const state = await notificationScheduler.requestExactAlarmPermission()
+      setExactAlarm(state)
+      await notificationScheduler.reconcileAll(reminders, settings)
+      setMessage(
+        state === 'granted'
+          ? 'Precise reset reminders are allowed.'
+          : 'Android may deliver reminders later when precise alarm access is unavailable.',
+      )
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : 'Could not open alarm settings.',
+      )
+    }
+  }
+  const sendTestNotification = async () => {
+    try {
+      await notificationScheduler.sendTestNotification(settings)
+      setMessage(
+        isNativeApp()
+          ? 'A local test reminder is scheduled for one second from now.'
+          : 'Test notification sent.',
+      )
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not send a test reminder.')
+    }
+    }
   const editGroup = (id: string, patch: Partial<ModelGroup>) =>
     void updateGroups(groups.map((g) => (g.id === id ? { ...g, ...patch } : g)))
       .then(() => setMessage('Model list saved.'))
@@ -152,12 +209,30 @@ export function SettingsScreen() {
       <section className={card}>
         <h2 className="font-heading text-2xl">Meows</h2>
         <p className="mt-1 text-sm font-semibold text-ink/70">
-          Browser reminders run while this tab is open. Add a calendar event for
-          alerts when CatNap is closed.
+          {isNativeApp()
+            ? 'Reset reminders are scheduled on this device and work offline. Android may delay them when precise alarm access is unavailable.'
+            : 'Browser reminders run while this tab is open. Add a calendar event for alerts when CatNap is closed.'}
         </p>
         <p className="mt-3 font-bold">
           Permission: <span className="capitalize">{permission}</span>
         </p>
+        {isAndroidApp() && (
+          <div className="mt-2 rounded-xl border border-ink/25 p-3">
+            <p className="font-bold">
+              Precise alarm access:{' '}
+              <span className="capitalize">{exactAlarm}</span>
+            </p>
+            {permission === 'granted' && exactAlarm !== 'granted' && (
+              <button
+                className="mt-2 rounded-xl border-2 border-ink bg-cream px-4 py-2 font-extrabold shadow-[2px_2px_0_var(--ink)]"
+                onClick={() => void requestExactAlarms()}
+                type="button"
+              >
+                Allow precise reminders
+              </button>
+            )}
+          </div>
+        )}
         <div className="mt-3 flex flex-wrap gap-3">
           <button
             className="rounded-xl border-2 border-ink bg-tabby px-4 py-2 font-extrabold shadow-[2px_2px_0_var(--ink)]"
@@ -168,18 +243,7 @@ export function SettingsScreen() {
           </button>
           <button
             className="rounded-xl border-2 border-ink bg-cream px-4 py-2 font-extrabold shadow-[2px_2px_0_var(--ink)]"
-            onClick={() => {
-              if (permission === 'granted')
-                new Notification('CatNap test meow', {
-                  body: 'Notifications are ready while this tab is open.',
-                })
-              else
-                setMessage(
-                  permission === 'unsupported'
-                    ? 'This browser does not support notifications.'
-                    : 'Allow notifications in your browser settings first.',
-                )
-            }}
+            onClick={() => void sendTestNotification()}
             type="button"
           >
             Send test
@@ -248,7 +312,7 @@ export function SettingsScreen() {
             onChange={(e) => change({ sound: e.target.checked })}
             type="checkbox"
           />
-          Sound preference (reserved)
+          Gentle action and reminder sounds
         </label>
       </section>
       <section className={card}>
@@ -356,27 +420,21 @@ export function SettingsScreen() {
       <section className={card}>
         <h2 className="font-heading text-2xl">Local data</h2>
         <p className="my-2 font-semibold text-ink/70">
-          Data stays in this browser. Save a JSON copy before clearing site data
-          or moving devices.
+          Data stays on this device. Save a JSON copy before clearing app data or
+          moving between the web app and Android.
         </p>
         <div className="flex flex-wrap gap-3">
           <button
             className="rounded-xl border-2 border-ink bg-tabby px-4 py-2 font-extrabold shadow-[2px_2px_0_var(--ink)]"
             onClick={() =>
-              download(
-                'catnap-backup.json',
+              void exportBackupFile(
                 JSON.stringify(
-                  makeBackup({
-                    accounts,
-                    cooldowns,
-                    groups,
-                    presets,
-                    settings,
-                  }),
+                  makeBackup({ accounts, cooldowns, groups, presets, settings }),
                   null,
                   2,
                 ),
-                'application/json',
+              ).catch((error: unknown) =>
+                setMessage(error instanceof Error ? error.message : 'Could not export backup.'),
               )
             }
             type="button"

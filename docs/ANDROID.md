@@ -108,33 +108,40 @@ the existing PWA and GitHub Pages base path.
 
 ## Release preparation status
 
-Checked on 2026-11-29 at release-preparation commit
-`2b6d6c69cfa5f51632dbbf180711e2ae87d163f0`. The Android SDK exists at
-`C:\Users\pc\AppData\Local\Android\Sdk`; installed components include Build
-Tools 36.0.0, Platform Tools 37.0.3, and SDK Platform 37.0. The project compiles
-against SDK 36, which is not installed. `JAVA_HOME`, `ANDROID_HOME` and
-`ANDROID_SDK_ROOT` were unset initially; setting them for the build process made
-the SDK and `adb` available. ADB reported the authorized device
-`3083165516000BY` with status `device`.
+Checked on 2026-12-03 at branch `release/final-preparation`, starting commit
+`b15dc583a29c3ccb8b681f83d974c6817203aecf`. Build used Eclipse Temurin
+21.0.13.1 at
+`C:\Users\pc\AppData\Local\Programs\Eclipse Adoptium\jdk-21.0.13.10002-hotspot`,
+with `JAVA_HOME`, `ANDROID_HOME` and `ANDROID_SDK_ROOT` set for the build process.
+The SDK at `C:\Users\pc\AppData\Local\Android\Sdk` has Platform 36, Build
+Tools 36.0.0 and Platform Tools 37.0.3.
 
-The only discovered JDK is Android Studio's bundled Java 25.0.4.1. The project
-pins Gradle 8.14.3 and Android Gradle Plugin 8.13.0. Gradle 8.14.x does not
-officially support running on Java 25; use JDK 21 (or another JDK supported by
-the pinned Gradle) rather than upgrading build dependencies just to match Java
-25.
+The pinned Gradle 8.14.3 complete distribution was downloaded from the official
+Gradle host and its SHA-256 verified as
+`ed1a8d686605fd7c23bdf62c7fc7add1c5b23b2bbc3721e661934ef4a4911d7c`. It is in
+the normal Gradle wrapper cache; the wrapper and Android Gradle Plugin 8.13.0
+versions were not changed.
 
-`npm run typecheck`, `npm run lint`, `npm test` (126 tests), `npm run build`,
-and `npm run cap:sync` passed. Capacitor copied the production bundle and all
-seven plugins into the Android project. `npm run android:build:debug` then
-stopped before Gradle configuration because the wrapper could not download
-`gradle-8.14.3-all.zip` from `services.gradle.org` (10-second connection
-timeout); a separate request to the official `downloads.gradle.org` host also
-timed out. No Gradle distribution was cached, so no APK was produced. The
-installed app package was absent from the phone; no installation, launch, or
-device behavior is claimed as verified.
+`npm run typecheck`, `npm run lint`, `npm test` (126 tests across 23 files),
+`npm run build`, and `npm run cap:sync` passed. Capacitor synced all seven
+plugins. `npm run android:build:debug` completed successfully with Gradle 8.14.3
+and produced:
 
-To resume: restore access to the official Gradle distribution host, install SDK
-Platform 36, and configure a compatible JDK (JDK 21 is the documented setup).
-Then rerun the debug build, inspect the APK, and install/test it before preparing
-a signed release. No release keystore is configured; provide the four private
-signing variables above only after debug device testing succeeds.
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+The APK is 5,486,163 bytes (SHA-256
+`2206d2f39f2f9a944ae9f1734357426602db0a348709b09ee74c997dddf06e16`). It is a
+valid ZIP/APK with 505 entries; every entry was read successfully. The compiled
+manifest reports package `com.purrnap.app`, version `1.0` (code 1), label
+`Purrnap`, and compile SDK 36. Launcher and splash assets, the local production
+web bundle, and all seven Capacitor plugin classes are present. `apksigner`
+verified the APK's v2 signature; it is signed with the Android Debug
+certificate, not a release key.
+
+No ADB commands were run and no phone was accessed, installed to, or tested, as
+requested. No release keystore or release-signing environment variables are
+configured, so only the debug APK is available. Manually transfer the APK above
+to the device and open it to install; Android may ask to allow installation from
+the transfer app. Device behavior and notification delivery remain unverified.

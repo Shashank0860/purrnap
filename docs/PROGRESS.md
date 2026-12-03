@@ -8,7 +8,7 @@
 | 3     | Napping         | Done                            |
 | 4     | Meow (web)      | Done                            |
 | 5     | Home sweet home | Implemented; deployment pending |
-| 6     | Real meow       | Implemented; APK/device verification pending (JDK, SDK Platform 36, Gradle download) |
+| 6     | Real meow       | Implemented; debug APK built; device verification pending |
 | 7     | Polish          | Done                            |
 
 ## Done
@@ -44,7 +44,7 @@
 - Added native local-notification scheduling with reconciliation, permission handling, exact-alarm fallback, quiet-hour/lead-time logic, separate sound/silent channels, a bundled gentle chime and a monochrome notification icon.
 - Added native calendar/share actions, local JSON backup export sharing, optional action sound/light haptics, Android build scripts, platform-specific tests and `docs/ANDROID.md`.
 - Final TypeScript and lint checks pass; all 116 tests pass across 19 files; the GitHub Pages web build and Capacitor-mode build both pass. `npm run cap:sync` copies all assets and seven Capacitor plugins into the generated Android project.
-- Earlier `npm run android:build:debug` attempt stopped before Gradle because `ANDROID_HOME` and `ANDROID_SDK_ROOT` were unset in that process. The subsequent final-release audit found the SDK and authorized phone, then stopped at a timed-out Gradle distribution download; SDK Platform 36 and a compatible JDK also remain prerequisites. No APK was generated.
+- Earlier Android build attempt stopped because the process lacked SDK/JDK environment paths and the Gradle distribution was unavailable; this was resolved for the final APK build with SDK Platform 36, Temurin JDK 21 and a checksum-verified Gradle distribution.
 - Added a short, three-step first-launch guide, with Skip/Continue/Start actions, local completion persistence, legacy-install migration, and a Settings entry to revisit it.
 - Added reusable modal keyboard handling for initial focus, Tab trapping, Escape, and focus restoration to the onboarding, account, and cooldown dialogs.
 - Refined Cat motion with gentle blinking, tail movement, ear twitching, breathing, floating sleep marks, and a one-shot wake bounce; reduced-motion mode removes the movement while retaining each state illustration.
@@ -59,17 +59,17 @@
 - Corrected the Android Gradle wrapper runner to execute from `android/`, added a guarded release APK task driven by shell environment signing variables, and documented SDK/JDK/ADB, boot restore receiver, exact-alarm fallback and signing setup in `docs/ANDROID.md`.
 - Final release-preparation checks: `npm run typecheck`, `npm run lint`, `npm test` (126 tests across 23 files), `npm run build`, and `npm run cap:sync` pass. No debug or release APK was generated during that preparation run.
 - Isolated the app smoke test from shared IndexedDB initialization so Vitest's parallel file execution does not race the Home screen's database cleanup; the complete 126-test suite passes.
-- Rechecked Android release environment: ADB sees authorized device `3083165516000BY`; Build Tools 36.0.0 and SDK Platform 37.0 are installed, but the project requires SDK Platform 36. Android Studio supplies Java 25, incompatible with the pinned Gradle 8.14.3, and the wrapper distribution download timed out. Capacitor sync passed, but no APK exists and no device installation/test was performed.
+- Built and verified debug APK `android/app/build/outputs/apk/debug/app-debug.apk` (5,486,163 bytes; package `com.purrnap.app`; label `Purrnap`; valid debug v2 signature; seven Capacitor plugin classes packaged). No phone/ADB interaction or device testing was performed, per request.
 
 ## Next
 
-- Restore access to `services.gradle.org` (or its official distribution mirror), install Android SDK Platform 36, and configure JDK 21 while retaining the pinned Gradle/AGP versions. Then build the debug APK, install and test it on the authorized phone, and resolve any release-blocking issues. Only after debug device testing, configure a private signing key using the environment variables documented in `docs/ANDROID.md`, build the signed release APK, and verify it. Do not merge into `master` or deploy until release review is complete.
+- Debug APK is ready for manual transfer and installation by the user. A signed release APK requires a private keystore and the four environment variables documented in `docs/ANDROID.md`; no keystore or signing credentials are present. Do not merge into `master` or deploy automatically.
 
 ## Known issues
 
 - Cooldown preset durations remain estimates; the shared Claude + GPT-OSS quota assumption is still an open blueprint question.
 - The 390px browser check covered the app shell, Settings and onboarding; a complete visual audit of every screen and an offline PWA CRUD session remain outstanding.
 - Web notifications depend on browser permission and an open CatNap tab; use the calendar export for reminders while the app is closed. A live deployed URL has not been checked; deployment remains pending. PWA service-worker registration is enabled for production builds, not the Vite dev server.
-- Android SDK/ADB are present and the phone is authorized, but SDK Platform 36 is missing; only Java 25 is installed, which is incompatible with the pinned Gradle 8.14.3, and the Gradle distribution host timed out. No APK or device behavior is verified. No release keystore is configured.
+- Device behavior and notification delivery are unverified because the user requested no phone interaction. The generated APK is debug-signed; no release keystore/signing variables are configured.
 - Browser IndexedDB and Android WebView IndexedDB use different origins; users must export/import a JSON backup to move local data between web and Android. Android uninstall or clearing app storage removes the local database.
 - The blueprint and most web UI call the product “CatNap”; the PWA manifest and Android display name use “Purrnap”. I left both names unchanged to avoid overriding the blueprint's explicit naming decision; confirm the intended release display name before store publication.
